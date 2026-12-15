@@ -80,6 +80,28 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .spec th,.spec td{text-align:left;padding:9px 12px;border:1px solid var(--border);font-size:13px;vertical-align:top}
 .spec th{background:var(--dark);color:var(--muted);font-weight:500;white-space:nowrap;width:34%}
 .wlink{margin-left:14px;color:var(--accent);text-decoration:underline}
+/* ★2026-12-16（S承認）：1つの型番に2つの品質区分が載るときの表。
+   行は増やさない（増やすと左の写真が伸びる）。品質区分と保証のマスだけ左右に割る。 */
+.spec.split th{width:24%}
+.spec.split td.c1,.spec.split td.c2{width:38%}
+.spec.split td.c2{background:rgba(28,95,176,.045)}
+.spec.split .kind{font-weight:700;color:var(--text)}
+.spec.split .s{display:block;font-size:11px;color:var(--muted);margin-top:3px;font-weight:400;line-height:1.5}
+/* 🔴在庫は区分名の**下**に置く。本物のページは .wrap が900pxで表は452pxしかなく、
+   「リファビッシュ品」と在庫を横に並べると右のマスだけ2行に折り返して左右がちぐはぐになる。 */
+.kline{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.stk{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+.wnote{margin:8px 0 0;font-size:11.5px}
+.wnote .wlink:first-child{margin-left:0}
+/* 見積フォーム：数量を区分ごとに */
+.qsplit{display:flex;gap:11px}
+.qbox{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:10px 11px;background:var(--panel)}
+.qbox.r{background:rgba(28,95,176,.045)}
+.qbox .qt{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35}
+.qbox .qs{font-size:11px;color:var(--muted);margin:2px 0 8px;line-height:1.5}
+.qbox input{width:100%;text-align:right}
+.qhint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+@media(max-width:700px){.spec.split th{width:28%}.qsplit{flex-direction:column}}
 .cta{display:inline-block;background:var(--accent);color:#ffffff;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9px;text-decoration:none;margin-top:6px;border:none;cursor:pointer;font-family:inherit}
 .cta:hover{background:var(--accent2)}
 .spec td .cta{margin:2px 0;font-size:14px;padding:11px 20px}

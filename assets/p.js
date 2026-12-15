@@ -51,29 +51,48 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":"");});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
 function fillPrefs(){var el=$("f-pref");if(!el||el.options.length>1)return;for(var i=0;i<PREFS.length;i++){var o=document.createElement("option");o.value=PREFS[i];o.textContent=PREFS[i];el.appendChild(o);}}
+/* ★2026-12-16：1つの型番に2つの品質区分が載るページができた。
+   区分ごとに「数量と区分名」の組を作る。区分が1つのページでは今までと同じ1組。 */
+function qtyPairs(){
+  var n1=parseInt((($("f-qty")||{}).value||"0"),10)||0;
+  var e2=$("f-qty2");
+  if(!e2) return n1>0?[[n1,COND]]:[];
+  var n2=parseInt((e2.value||"0"),10)||0;
+  var out=[];
+  if(n1>0) out.push([n1,COND]);
+  if(n2>0) out.push([n2,COND2]);
+  return out;
+}
 function submitQuote(){
-  var qty=($("f-qty")||{}).value;qty=qty?qty.trim():"";
+  var pairs=qtyPairs();
+  var qty=pairs.length?String(pairs[0][0]):"";
   var co=($("f-co")||{}).value;co=co?co.trim():"";
   var name=($("f-name")||{}).value;name=name?name.trim():"";
   var mail=($("f-mail")||{}).value;mail=mail?mail.trim():"";
   var note=($("f-note")||{}).value;note=note?note.trim():"";
   var pref=($("f-pref")||{}).value;pref=pref?pref.trim():"";
   var err=$("m-err");
-  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent="会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
+  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
-  var payload={article:ART,qty:qty,company:co,person:name,email:mail,note:note,pref:pref,website:web};
-  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
-  .then(function(r){return r.json();}).then(function(j){
-    if(j.success){var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");}
-    else{throw new Error(j.error||"送信に失敗しました");}
+  /* ★区分ごとに1件ずつ、順番に送る（まとめて送らない）。
+     保証年数が違う品は1枚の見積書に書けないため、台帳でも別々の依頼にする。 */
+  var send1=function(pair){
+    var payload={article:ART,qty:String(pair[0]),condition:pair[1],company:co,person:name,email:mail,note:note,pref:pref,website:web};
+    return fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");});
+  };
+  var chain=Promise.resolve();
+  pairs.forEach(function(pr){chain=chain.then(function(){return send1(pr);});});
+  chain.then(function(){
+    var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
   }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
 }
 (function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();
