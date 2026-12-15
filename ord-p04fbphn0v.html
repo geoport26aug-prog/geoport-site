@@ -583,10 +583,13 @@ function paneOrder(){
       '<div id="mergeinfo"></div>' +
       '<div class="btns"><button class="btn pri" id="domerge" disabled>選んだ見積をまとめて受注にする</button></div></details>';
   }
-  D.quotable.forEach(function(q){
+  // ★2026-12-14：見積カードの作り方に名前を付けた。生きている見積と「過去の見積」で
+  //   **まったく同じ描き方**を使うため（書き写すと、片方だけ直す事故が起きる）。
+  function renderQuote(q){
     var pf = q.po_fields || {}, pw = q.po_warnings || [];
     h += '<div class="card' + (q.expired ? " warnc" : "") + '">' +
          '<div class="top"><span class="co">' + (q.po_received_at ? '📩 ' : '') + esc(q.company) + '</span><span class="no">' + esc(q.quote_no) + "</span></div>";
+    if(q.archived) h += '<div class="meta"><span class="tag">過去の見積：' + esc(q.archive_why||"") + '</span></div>';
     q.items.forEach(function(i){
       h += '<div class="it"><span class="kata">' + esc(i.article) + "</span> × " + i.qty +
            '　<span class="sn">' + esc([i.brand, i.condition, "保証" + (i.warranty_years||1) + "年"].filter(Boolean).join("／")) + "</span></div>";
@@ -614,7 +617,18 @@ function paneOrder(){
     h += '<div class="btns"><button class="btn ' + (q.expired ? "gray" : "pri") + '" data-openform="' + q.request_id + '">' +
          (q.expired ? "承知のうえで受注にする" : "受注にする") + "</button></div>" +
          '<div id="form-' + q.request_id + '" class="form hidden"></div></div>';
-  });
+  }
+  D.quotable.forEach(function(q){ renderQuote(q); });
+
+  // ★2026-12-14：過去の見積は**畳んでおく**（S指示）。消してはいない。
+  //   入るもの＝①有効期限から14日以上たったもの ②当社自身のアドレスから出したテスト。
+  //   🔴注文の返信が届いているものは、期限が切れていてもここには入らない（上に出たまま）。
+  var qpast = D.quotable_past || [];
+  if(qpast.length){
+    h += '<details class="more"><summary>過去の見積 ' + qpast.length + '件（期限切れ・テスト。台帳からは消していません）</summary>';
+    qpast.forEach(function(q){ renderQuote(q); });
+    h += '</details>';
+  }
   if(multi) h += '<div id="mergeform" class="form hidden"></div>';
 
   // ══ ③受注（進行中）＝1件1枚・進み具合の帯・次の1手 ═══════════════════
