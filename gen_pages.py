@@ -121,6 +121,28 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .spec th,.spec td{text-align:left;padding:9px 12px;border:1px solid var(--border);font-size:13px;vertical-align:top}
 .spec th{background:var(--dark);color:var(--muted);font-weight:500;white-space:nowrap;width:34%}
 .wlink{margin-left:14px;color:var(--accent);text-decoration:underline}
+/* ★2026-12-16（S承認）：1つの型番に2つの品質区分が載るときの表。
+   行は増やさない（増やすと左の写真が伸びる）。品質区分と保証のマスだけ左右に割る。 */
+.spec.split th{width:24%}
+.spec.split td.c1,.spec.split td.c2{width:38%}
+.spec.split td.c2{background:rgba(28,95,176,.045)}
+.spec.split .kind{font-weight:700;color:var(--text)}
+.spec.split .s{display:block;font-size:11px;color:var(--muted);margin-top:3px;font-weight:400;line-height:1.5}
+/* 🔴在庫は区分名の**下**に置く。本物のページは .wrap が900pxで表は452pxしかなく、
+   「リファビッシュ品」と在庫を横に並べると右のマスだけ2行に折り返して左右がちぐはぐになる。 */
+.kline{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.stk{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+.wnote{margin:8px 0 0;font-size:11.5px}
+.wnote .wlink:first-child{margin-left:0}
+/* 見積フォーム：数量を区分ごとに */
+.qsplit{display:flex;gap:11px}
+.qbox{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:10px 11px;background:var(--panel)}
+.qbox.r{background:rgba(28,95,176,.045)}
+.qbox .qt{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35}
+.qbox .qs{font-size:11px;color:var(--muted);margin:2px 0 8px;line-height:1.5}
+.qbox input{width:100%;text-align:right}
+.qhint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+@media(max-width:700px){.spec.split th{width:28%}.qsplit{flex-direction:column}}
 .cta{display:inline-block;background:var(--accent);color:#ffffff;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9px;text-decoration:none;margin-top:6px;border:none;cursor:pointer;font-family:inherit}
 .cta:hover{background:var(--accent2)}
 .spec td .cta{margin:2px 0;font-size:14px;padding:11px 20px}
@@ -185,13 +207,14 @@ header{background:#0f2f5c;border-color:#123354}
 
 def fetch_catalog():
     # description_ja がまだ公開ビューに無い場合(view更新前)は、その列を外して取得する
-    cols = "article,brand,family,condition,stock,weight_kg,image_url,description_ja,warranty_years"
+    # ★2026-12-16：もう一方の品質区分（両方に在庫がある型番）も読む
+    cols = "article,brand,family,condition,stock,weight_kg,image_url,description_ja,warranty_years,alt_condition,alt_stock,alt_warranty_years"
     try:
         rows = _fetch(cols)
     except urllib.error.HTTPError as ex:
         if ex.code == 400 and "description_ja" in cols:
             print("note: description_ja 列が catalog に無いため、説明なしで生成します（view更新前）")
-            rows = _fetch("article,brand,family,condition,stock,weight_kg,image_url,warranty_years")
+            rows = _fetch("article,brand,family,condition,stock,weight_kg,image_url,warranty_years,alt_condition,alt_stock,alt_warranty_years")
         else:
             raise
     _attach_dims(rows)
@@ -463,29 +486,48 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":"");});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
 function fillPrefs(){var el=$("f-pref");if(!el||el.options.length>1)return;for(var i=0;i<PREFS.length;i++){var o=document.createElement("option");o.value=PREFS[i];o.textContent=PREFS[i];el.appendChild(o);}}
+/* ★2026-12-16：1つの型番に2つの品質区分が載るページができた。
+   区分ごとに「数量と区分名」の組を作る。区分が1つのページでは今までと同じ1組。 */
+function qtyPairs(){
+  var n1=parseInt((($("f-qty")||{}).value||"0"),10)||0;
+  var e2=$("f-qty2");
+  if(!e2) return n1>0?[[n1,COND]]:[];
+  var n2=parseInt((e2.value||"0"),10)||0;
+  var out=[];
+  if(n1>0) out.push([n1,COND]);
+  if(n2>0) out.push([n2,COND2]);
+  return out;
+}
 function submitQuote(){
-  var qty=($("f-qty")||{}).value;qty=qty?qty.trim():"";
+  var pairs=qtyPairs();
+  var qty=pairs.length?String(pairs[0][0]):"";
   var co=($("f-co")||{}).value;co=co?co.trim():"";
   var name=($("f-name")||{}).value;name=name?name.trim():"";
   var mail=($("f-mail")||{}).value;mail=mail?mail.trim():"";
   var note=($("f-note")||{}).value;note=note?note.trim():"";
   var pref=($("f-pref")||{}).value;pref=pref?pref.trim():"";
   var err=$("m-err");
-  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent="会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
+  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
-  var payload={article:ART,qty:qty,company:co,person:name,email:mail,note:note,pref:pref,website:web};
-  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
-  .then(function(r){return r.json();}).then(function(j){
-    if(j.success){var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");}
-    else{throw new Error(j.error||"送信に失敗しました");}
+  /* ★区分ごとに1件ずつ、順番に送る（まとめて送らない）。
+     保証年数が違う品は1枚の見積書に書けないため、台帳でも別々の依頼にする。 */
+  var send1=function(pair){
+    var payload={article:ART,qty:String(pair[0]),condition:pair[1],company:co,person:name,email:mail,note:note,pref:pref,website:web};
+    return fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");});
+  };
+  var chain=Promise.resolve();
+  pairs.forEach(function(pr){chain=chain.then(function(){return send1(pr);});});
+  chain.then(function(){
+    var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
   }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
 }
 (function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();"""
@@ -764,9 +806,20 @@ def render(row, slug, g=None, pos=0, gone=False):
     if is_refusal(dj):                              # 丸ごと断り文なら定型文へ
         dj = ""
     stock = row.get("stock")
+    # ★2026-12-16（S承認）：もう一方の品質区分。両方に在庫がある型番にだけ入る。
+    #   【なぜ要るか】これまでは新古品に在庫があるとリファビッシュ品の行を作っておらず、
+    #     保証が2年と長いリファビッシュ品がサイトに出ていなかった。
+    #   ⚠️在庫切れページ（gone）には alt の列が無いので、必ず False になるようにする。
+    alt_cond  = _clean_field(row.get("alt_condition"))
+    alt_stock = row.get("alt_stock")
+    alt_wy    = row.get("alt_warranty_years")
+    split = (not gone) and bool(alt_cond) and isinstance(alt_stock, int) and alt_stock > 0
+    CS = ' colspan="2"' if split else ''      # 横いっぱいに通す行に付ける
     # ★2026-09-10：在庫が消えた型番もページを残す（S承認）。数字の「在庫0」は出さず、文章で伝える。
+    #   ★2026-12-16 S指示：2区分あるときのバッジは**合計**（但し書きは付けない）。
+    stock_total = (stock + alt_stock) if split and isinstance(stock, int) else stock
     badge_txt = ("現在お取り扱いがありません" if gone
-                 else (f"在庫 {stock} 点" if isinstance(stock, int) and stock > 0 else "在庫あり"))
+                 else (f"在庫 {stock_total} 点" if isinstance(stock_total, int) and stock_total > 0 else "在庫あり"))
     # 品質区分。リファビッシュ品は「J-Certified規格」そのものを、説明ページ
     # （3工程・ISO・Q&A）へのリンクにする（2026-09-02・S指示）。
     is_ref = "リファビッシュ" in (row.get("condition") or "")
@@ -782,14 +835,62 @@ def render(row, slug, g=None, pos=0, gone=False):
     #   いまは sync.py が決めた値をページも見積書も読む＝出どころが1つ。
     wy = row.get("warranty_years")
     wy = 1 if wy in (None, "") else int(wy)
-    warr_html = f'{wy}年保証<a class="wlink" href="../guide.html#warranty">※保証規定をご確認ください</a>' 
+    warr_html = f'{wy}年保証<a class="wlink" href="../guide.html#warranty">※保証規定をご確認ください</a>'
+    # ★2026-12-16（S承認）：2区分あるときの表。行は増やさず、品質区分と保証のマスを左右に割る。
+    #   順番は 品質区分 → 保証 → 納期（S指示で納期と保証を入れ替えた）。
+    #   🔴「在庫」の行は足さない。足すと左の写真が41px伸びる。在庫は品質区分のマスの中に入れる。
+    #   リンク（J-Certified規格・保証規定）は狭いマスだと2行に折り返すので、表の下にまとめる。
+    def _kind_cell(cond, st):
+        ref = "リファビッシュ" in (cond or "")
+        name = "リファビッシュ品" if ref else "新古品"
+        sub  = "整備済み・動作試験済み" if ref else "未使用の在庫品"
+        return (f'<div class="kline"><span class="kind">{name}</span>'
+                f'<span class="stk">在庫 {st} 点</span></div>'
+                f'<span class="s">{sub}</span>')
+    warr_note = ""
+    split_cls = " split" if split else ""
+    # ★2026-12-16（S承認）：ボタンは1つのまま。押したあとの数量欄を区分ごとに分ける。
+    #   🔴区分をまたぐご依頼は**保証年数が違うので1枚の見積書に書けない**。
+    #     ページが区分ごとに1回ずつ受付へ送り、見積も別々に作る（文面でもその旨を伝える）。
+    if split:
+        awy_q = 2 if alt_wy in (None, "") else int(alt_wy)
+        qty_field = (
+            '<div class="field"><label>数量 <span class="req">*</span></label>'
+            '<div class="qsplit">'
+            '<div class="qbox"><div class="qt">新古品</div>'
+            f'<div class="qs">未使用の在庫品／{wy}年保証<br>在庫 <b>{stock}</b> 点</div>'
+            f'<input id="f-qty" type="number" value="1" min="0" max="{stock}" inputmode="numeric"></div>'
+            '<div class="qbox r"><div class="qt">リファビッシュ品</div>'
+            f'<div class="qs">整備済み・動作試験済み／{awy_q}年保証<br>在庫 <b>{alt_stock}</b> 点</div>'
+            f'<input id="f-qty2" type="number" value="0" min="0" max="{alt_stock}" inputmode="numeric"></div>'
+            '</div>'
+            '<div class="qhint">必要な区分だけご入力ください。両方にご入力いただくこともできます。<br>'
+            '区分をまたぐ場合、保証期間が異なるため<b>お見積書は区分ごとに分かれます</b>。</div></div>')
+    else:
+        qty_field = ('<div class="field"><label>数量 <span class="req">*</span></label>'
+                     '<input id="f-qty" type="number" value="1" min="1"></div>')
+    if split:
+        awy = 2 if alt_wy in (None, "") else int(alt_wy)
+        ref_link = ('<a class="wlink" href="../refurbished.html">J-Certified規格</a>'
+                    if ("リファビッシュ" in alt_cond or "リファビッシュ" in (row.get("condition") or "")) else "")
+        spec_rows = (
+            f'<tr><th>品質区分</th><td class="c1">{_kind_cell(row.get("condition"), stock)}</td>'
+            f'<td class="c2">{_kind_cell(alt_cond, alt_stock)}</td></tr>'
+            f'<tr><th>保証</th><td class="c1">{wy}年保証</td><td class="c2">{awy}年保証</td></tr>'
+            f'<tr><th>納期</th><td colspan="2">通常 約10〜14日でお届け</td></tr>')
+        warr_note = ('<p class="wnote">' + ref_link +
+                     '<a class="wlink" href="../guide.html#warranty">※保証規定をご確認ください</a></p>')
+    else:
+        spec_rows = (f'<tr><th>品質区分</th><td>{cond_html}</td></tr>'
+                     f'<tr><th>納期</th><td>通常 約10〜14日でお届け</td></tr>'
+                     f'<tr><th>保証</th><td>{warr_html}</td></tr>')
     if gone:
         badge_cls = " out"
-        price_row = ('<tr><th>在庫</th><td>現在在庫がありません。'
+        price_row = (f'<tr><th>在庫</th><td{CS}>現在在庫がありません。'
                      '再入荷されましたら、このページに在庫数が表示されます。</td></tr>')
     else:
         badge_cls = ""
-        price_row = ('<tr><th>価格</th><td><button class="cta" type="button" '
+        price_row = (f'<tr><th>価格</th><td{CS}><button class="cta" type="button" '
                      # ★2026-09-10 S決定：「この製品の見積を確認する」→「お見積り・お問い合わせ」。
                      #   ・「確認する」だと値段が既に載っているように読める（実際に開くのは依頼フォーム）。
                      #   ・「お問い合わせ」を足す理由＝値段以外（在庫・仕様）を聞きたい客も押せるように。
@@ -801,6 +902,10 @@ def render(row, slug, g=None, pos=0, gone=False):
     sbkey_json = json.dumps(SB_KEY)
     relay_json = json.dumps(RELAY)
     art_json   = json.dumps(art)
+    # ★2026-12-16：どちらの品質区分のご依頼かを、受付（quote-relay）へ**日本語のまま**渡す。
+    #   区分が1つのページでは COND2 が "" になり、画面の動きは今までと変わらない。
+    cond_json  = json.dumps(row.get("condition") or "新古品", ensure_ascii=False)
+    cond2_json = json.dumps(alt_cond if split else "", ensure_ascii=False)
     canon = f"{SITE}/{OUT}/{slug}.html"
     # ★題名と説明文（2026-09-07・S承認）：検索結果の見出しに「在庫あり」を、説明文に
     #   「生産終了品・旧型品の在庫も掲載」を入れる。本文の文章は変えない（題名・説明文は
@@ -871,8 +976,8 @@ def render(row, slug, g=None, pos=0, gone=False):
     about_sec = f'<div class="sec">\n  <h2>製品について</h2>\n  {about}\n</div>' if about else ""
     series_html = f'<div class="series">{e(fam)} シリーズ</div>' if fam else ""
     brand_html  = f'<div class="brand">{e(brand)}</div>' if brand else ""
-    brand_trow  = f"<tr><th>メーカー</th><td>{e(brand)}</td></tr>" if brand else ""
-    fam_row     = f"<tr><th>シリーズ</th><td>{e(fam)}</td></tr>" if fam else ""
+    brand_trow  = f"<tr><th>メーカー</th><td{CS}>{e(brand)}</td></tr>" if brand else ""
+    fam_row     = f"<tr><th>シリーズ</th><td{CS}>{e(fam)}</td></tr>" if fam else ""
     # 製品仕様（説明の下に折りたたみで表示）。フィードにある項目だけを出す（推測しない）。
     dims = _clean_field(row.get("dimensions"))
     hs   = _clean_field(row.get("commodity_code"))
@@ -994,15 +1099,14 @@ def render(row, slug, g=None, pos=0, gone=False):
     <h1>{e(art)}</h1>
     {series_html}
     <span class="badge{badge_cls}">● {e(badge_txt)}</span>
-    <table class="spec">
-      <tr><th>型番</th><td>{e(art)}</td></tr>
+    <table class="spec{split_cls}">
+      <tr><th>型番</th><td{CS}>{e(art)}</td></tr>
       {brand_trow}
       {fam_row}
-      <tr><th>品質区分</th><td>{cond_html}</td></tr>
-      <tr><th>納期</th><td>通常 約10〜14日でお届け</td></tr>
-      <tr><th>保証</th><td>{warr_html}</td></tr>
+      {spec_rows}
       {price_row}
     </table>
+    {warr_note}
   </div>
 </div>
 
@@ -1025,7 +1129,7 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="mhead"><div><h3>見積・在庫確認</h3><div class="sub">{e(art)}</div></div><button class="x" type="button" onclick="closeQuote()">&times;</button></div>
 <div class="mbody" id="mform">
 <div class="mnote">在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。国内送料はお届け先までの実費を別途申し受けますので、都道府県をお選びください。※法人・事業者様向けのサービスです。</div>
-<div class="field"><label>数量 <span class="req">*</span></label><input id="f-qty" type="number" value="1" min="1"></div>
+{qty_field}
 <div class="row2"><div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text"></div>
 <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text"></div></div>
 <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email"></div>
@@ -1041,6 +1145,8 @@ def render(row, slug, g=None, pos=0, gone=False):
 var SB_KEY={sbkey_json};
 var RELAY={relay_json};
 var ART={art_json};
+var COND={cond_json};
+var COND2={cond2_json};
 var SHOTS={shots_json};
 </script>
 <script src="../assets/p.js?v={PJS_V}"></script>
