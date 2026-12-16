@@ -664,7 +664,17 @@ def top_cards(rows):
     pri = [r for r in ok if (r.get("condition") or "") == "新古品"]
     sec = [r for r in ok if (r.get("condition") or "") != "新古品"]
     keep = ("article", "brand", "family", "condition", "stock", "image_url", "description_ja")
-    return [{k: r.get(k) for k in keep} for r in (pri + sec)[:TOP_N]]
+    out = []
+    for r in (pri + sec)[:TOP_N]:
+        d = {k: r.get(k) for k in keep}
+        # ★2026-12-16：カードのバッジは2つの品質区分の合計を出す（S指示）。
+        #   もう一方の在庫が無い型番では入れない＝焼き込みのJSONを太らせないため。
+        a = r.get("alt_stock")
+        if isinstance(a, int) and a > 0:
+            d["alt_stock"] = a
+            d["alt_condition"] = r.get("alt_condition")
+        out.append(d)
+    return out
 
 def latest_updated():
     """在庫データの最終更新時刻。トップの「データ更新 …」に出す。

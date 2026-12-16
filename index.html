@@ -277,6 +277,16 @@ function shortenCard(t,brand,article){
 // ★品質区分の呼び名。カードは幅が狭いので括弧書きは付けない。
 // （2026-09-02：ここが「新古品」の決め打ちで、リファビッシュ品にも新古品と出ていた）
 function condLabel(d){var c=d.condition||"";return c.indexOf("リファビッシュ")>=0?"リファビッシュ品":"新古品";}
+/* ★2026-12-16：2つの品質区分に在庫がある型番は、両方の名前を並べる（S指示）。
+   バッジは合計の1つだけなので、ここが片方の名前のままだと「新古品／在庫127点」のように
+   数と区分が食い違う。内訳の数は出さない＝製品ページに出す。 */
+function condLabel2(d){
+  var a=condLabel(d);
+  var n=parseInt(d.alt_stock,10);
+  if(!d.alt_condition||!isFinite(n)||n<=0) return a;
+  var b=(String(d.alt_condition).indexOf("リファビッシュ")>=0)?"リファビッシュ品":"新古品";
+  return b===a?a:a+"・"+b;
+}
 function cardDesc(d){var t=cleanDescJa(d.description_ja);if(!t||isRefusalJa(t))return d.description||"";return shortenCard(t,d.brand,d.article);}
 /* メーカーごとのシリーズ一覧（gen_pages.py が毎日書き出す。ポップの中身に使う） */
 var BSERIES={};
@@ -365,7 +375,7 @@ function qTerms(q){
    qTerms が広げ（同義語・長音・ハイフンのゆれ）、その語で5つの列を横断して問い合わせる。
    実測：1回あたり約0.2〜0.3秒／約15KB。 */
 var CHUNK=96;            // 1回にサーバーから取る件数
-var SCOLS="article,brand,family,condition,stock,image_url,description_ja,description";
+var SCOLS="article,brand,family,condition,stock,alt_condition,alt_stock,image_url,description_ja,description";
 var mode="top";          // "top"=焼き込み分を表示 ／ "find"=検索結果を表示
 var reqSeq=0, busy=false, tmr=null, srvTotal=0, srvTerms=[], srvBrand="ALL";
 /* 検索語に混ぜると問い合わせの区切りが壊れる文字を落とす（, ( ) * \ " と改行） */
@@ -491,9 +501,17 @@ function render(){
   if(!filtered.length && mode==="find") showNear(); else hideNear();
 }
 /* 商品カード1枚ぶんのHTML。★通常の結果と「近い在庫品」で**同じものを使う**（見た目を2種類に増やさない） */
+/* カードのバッジは**2つの品質区分の合計**を出す（2026-12-16 S指示）。
+   1つの型番で新古品とリファビッシュ品の両方に在庫があることがあり、
+   片方だけ数えると「在庫1点」と出て、実際より少なく見える。区分の内訳は製品ページに出す。 */
+function stockTotal(d){
+  var a=parseInt(d.stock,10), b=parseInt(d.alt_stock,10);
+  if(!isFinite(a)) a=0; if(!isFinite(b)) b=0;
+  return a+b;
+}
 function cardHtml(d){
-    return '<div class="card"><div class="thumb'+(d.image_url?' has-img':'')+'"><span class="badge">● 在庫 '+h(d.stock)+' 点</span>'+(d.image_url?'<img class="thumbimg" src="'+h(d.image_url)+'" alt="'+h(d.article)+'" loading="lazy">':'<span class="pn">'+h(d.brand)+'</span>')+'</div>'+
-    '<div class="cbody"><div class="brand">'+h(d.brand)+' · '+h(condLabel(d))+'</div><div class="art"><a class="cardlink" href="p/'+slugify(d.article)+'.html">'+h(d.article)+'</a></div>'+
+    return '<div class="card"><div class="thumb'+(d.image_url?' has-img':'')+'"><span class="badge">● 在庫 '+h(stockTotal(d))+' 点</span>'+(d.image_url?'<img class="thumbimg" src="'+h(d.image_url)+'" alt="'+h(d.article)+'" loading="lazy">':'<span class="pn">'+h(d.brand)+'</span>')+'</div>'+
+    '<div class="cbody"><div class="brand">'+h(d.brand)+' · '+h(condLabel2(d))+'</div><div class="art"><a class="cardlink" href="p/'+slugify(d.article)+'.html">'+h(d.article)+'</a></div>'+
     '<div class="desc">'+h(cardDesc(d))+'</div>'+
     '<div class="specrow"><span>'+h(d.family&&d.family!=="None"?d.family:"")+'</span></div>'+
     '<div class="delivery"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>'+
