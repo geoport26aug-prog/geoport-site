@@ -134,6 +134,17 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .stk{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
 .wnote{margin:8px 0 0;font-size:11.5px}
 .wnote .wlink:first-child{margin-left:0}
+/* ★2026-12-17（S指示）：リファビッシュ品の説明の右に「J-Certified規格」を置き、
+   区分と規格が結びついて見えるようにする。リンクは規格名の部分だけ。
+   🔴1行にできるのは画面880px以上のときだけ。表の左右の幅は「38%ずつ」で固定ではなく、
+     中身が広ければブラウザが割り振りを変える（左171→160px・右171→186px）。
+     ただし画面が狭いと左（新古品）が74pxまで潰れて「未使用の在庫品」が2行になるので、
+     879px以下では素直に2行へ戻す。※実測：880pxが境。1280pxでマスの高さ83px＝いまと同じ。 */
+.spec.split .s .s-in{margin-left:8px;font-size:11px;white-space:nowrap}
+@media(min-width:880px){.spec.split .s.one{white-space:nowrap}}
+/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。 */
+.btnlink{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--accent);border-radius:7px;color:var(--accent);font-size:12.5px;text-decoration:none;background:rgba(28,95,176,.05)}
+.btnlink .ar{font-size:15px;line-height:1}
 /* 見積フォーム：数量を区分ごとに */
 .qsplit{display:flex;gap:11px}
 .qbox{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:10px 11px;background:var(--panel)}
@@ -853,10 +864,16 @@ def render(row, slug, g=None, pos=0, gone=False):
     def _kind_cell(cond, st):
         ref = "リファビッシュ" in (cond or "")
         name = "リファビッシュ品" if ref else "新古品"
-        sub  = "整備済み・動作試験済み" if ref else "未使用の在庫品"
+        # ★2026-12-17（S指示）：リファビッシュ品は説明を短くし、その右に規格のリンクを置く。
+        #   リンクは「J-Certified規格」の部分だけ（説明そのものはリンクにしない）。
+        #   .one が付いた行だけ、画面880px以上で1行に固定される（CSS側）。
+        if ref:
+            sub = ('<span class="s one">整備・試験済み'
+                   '<a class="wlink s-in" href="../refurbished.html">J-Certified規格</a></span>')
+        else:
+            sub = '<span class="s">未使用の在庫品</span>'
         return (f'<div class="kline"><span class="kind">{name}</span>'
-                f'<span class="stk">在庫 {st} 点</span></div>'
-                f'<span class="s">{sub}</span>')
+                f'<span class="stk">在庫 {st} 点</span></div>' + sub)
     warr_note = ""
     split_cls = " split" if split else ""
     # ★2026-12-16（S承認）：ボタンは1つのまま。押したあとの数量欄を区分ごとに分ける。
@@ -871,7 +888,7 @@ def render(row, slug, g=None, pos=0, gone=False):
             f'<div class="qs">未使用の在庫品／{wy}年保証<br>在庫 <b>{stock}</b> 点</div>'
             f'<input id="f-qty" type="number" value="1" min="0" max="{stock}" inputmode="numeric"></div>'
             '<div class="qbox r"><div class="qt">リファビッシュ品</div>'
-            f'<div class="qs">整備済み・動作試験済み／{awy_q}年保証<br>在庫 <b>{alt_stock}</b> 点</div>'
+            f'<div class="qs">整備・試験済み／{awy_q}年保証<br>在庫 <b>{alt_stock}</b> 点</div>'
             f'<input id="f-qty2" type="number" value="0" min="0" max="{alt_stock}" inputmode="numeric"></div>'
             '</div>'
             '<div class="qhint">必要な区分だけご入力ください。両方にご入力いただくこともできます。<br>'
@@ -881,15 +898,15 @@ def render(row, slug, g=None, pos=0, gone=False):
                      '<input id="f-qty" type="number" value="1" min="1"></div>')
     if split:
         awy = 2 if alt_wy in (None, "") else int(alt_wy)
-        ref_link = ('<a class="wlink" href="../refurbished.html">J-Certified規格</a>'
-                    if ("リファビッシュ" in alt_cond or "リファビッシュ" in (row.get("condition") or "")) else "")
         spec_rows = (
             f'<tr><th>品質区分</th><td class="c1">{_kind_cell(row.get("condition"), stock)}</td>'
             f'<td class="c2">{_kind_cell(alt_cond, alt_stock)}</td></tr>'
             f'<tr><th>保証</th><td class="c1">{wy}年保証</td><td class="c2">{awy}年保証</td></tr>'
             f'<tr><th>納期</th><td colspan="2">通常 約10〜14日でお届け</td></tr>')
-        warr_note = ('<p class="wnote">' + ref_link +
-                     '<a class="wlink" href="../guide.html#warranty">※保証規定をご確認ください</a></p>')
+        # ★2026-12-17（S指示）：規格のリンクは品質区分のマスへ移した。ここは保証規定だけ。
+        #   小さな文字をやめ、枠付き（128×34px）にして指で押せるようにする。
+        warr_note = ('<p class="wnote"><a class="btnlink" href="../guide.html#warranty">'
+                     '保証規定を見る<span class="ar">›</span></a></p>')
     else:
         spec_rows = (f'<tr><th>品質区分</th><td>{cond_html}</td></tr>'
                      f'<tr><th>納期</th><td>通常 約10〜14日でお届け</td></tr>'
