@@ -93,6 +93,17 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .stk{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
 .wnote{margin:8px 0 0;font-size:11.5px}
 .wnote .wlink:first-child{margin-left:0}
+/* ★2026-12-17（S指示）：リファビッシュ品の説明の右に「J-Certified規格」を置き、
+   区分と規格が結びついて見えるようにする。リンクは規格名の部分だけ。
+   🔴1行にできるのは画面880px以上のときだけ。表の左右の幅は「38%ずつ」で固定ではなく、
+     中身が広ければブラウザが割り振りを変える（左171→160px・右171→186px）。
+     ただし画面が狭いと左（新古品）が74pxまで潰れて「未使用の在庫品」が2行になるので、
+     879px以下では素直に2行へ戻す。※実測：880pxが境。1280pxでマスの高さ83px＝いまと同じ。 */
+.spec.split .s .s-in{margin-left:8px;font-size:11px;white-space:nowrap}
+@media(min-width:880px){.spec.split .s.one{white-space:nowrap}}
+/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。 */
+.btnlink{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--accent);border-radius:7px;color:var(--accent);font-size:12.5px;text-decoration:none;background:rgba(28,95,176,.05)}
+.btnlink .ar{font-size:15px;line-height:1}
 /* 見積フォーム：数量を区分ごとに */
 .qsplit{display:flex;gap:11px}
 .qbox{flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;padding:10px 11px;background:var(--panel)}
