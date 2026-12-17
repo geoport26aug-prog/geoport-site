@@ -73,6 +73,18 @@
          -webkit-tap-highlight-color:transparent}  /* ★指で押せる大きさに（iPhoneで確認・§195） */
   .solve:active{opacity:.6}
   .solve.busy{opacity:.45;pointer-events:none}
+  /* ★★未反映の検収月変更（§197-67）。［反映する］は押してほしいボタンなので塗る。［見送る］は控えめに。 */
+  .doit{display:inline-block;margin-right:10px;padding:7px 16px;border:1px solid var(--accent);border-radius:999px;
+        font-weight:700;font-size:11.5px;color:#fff;background:var(--accent);cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+  .doit:active{opacity:.6}
+  .doit.busy{opacity:.45;pointer-events:none}
+  .skip{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;
+        font-weight:700;font-size:11.5px;color:var(--ink-faint);cursor:pointer;background:transparent;
+        -webkit-tap-highlight-color:transparent}
+  .skip:active{opacity:.6}
+  .skip.busy{opacity:.45;pointer-events:none}
+  .acc .mid .meta{margin-top:6px}
   /* ★「対応済みらしい」＝送信履歴はあるが確証は無い。消さずに薄く残す（§163） */
   .item.faded{opacity:.5}
   /* ★メールの要点（§165）。見出しの下に、何の件かを1〜2行で */
@@ -134,6 +146,14 @@
     </header>
     <div class="loading" id="loading">読み込み中…</div>
     <div id="content" class="hidden">
+      <!-- ★★未反映の検収月変更（§197-67）＝押すまで台帳は変わらない。0件のときは丸ごと隠す。
+           要判断の箱の「上」に置く：請求の締めに直結するので、いちばん先に目に入るように。 -->
+      <div id="accWrap" class="hidden">
+        <h2 class="sec">未反映の検収月変更 <span class="count" id="accBadge"></span></h2>
+        <div class="card list" id="accList"></div>
+        <p class="note" id="accNote" style="margin-top:-14px;margin-bottom:20px;border:0;padding-top:4px"></p>
+      </div>
+
       <!-- ★要判断の箱（§159）＝「今日、決めること」。0件のときは丸ごと隠す。 -->
       <div id="todoWrap" class="hidden">
         <h2 class="sec">要判断の箱 <span class="count" id="todoBadge"></span></h2>
@@ -183,6 +203,85 @@
   //   文言は付けず数字だけ出す（画面をのぞかれても意味が伝わりにくいように・S案）。
   // ★要判断の箱（§159）＝「今日、決めること」。通知メールは埋もれるので、ここを1日1回見れば足りる形にする。
   //   本文は長いので折りたたみ（見出しを押すと開く）。0件なら丸ごと隠す。
+  // ★★未反映の検収月変更（§197-67・2026-12-17・S様ご提案）。
+  //   ［解決］を押しても台帳は変わらない＝以前は箱だけが消えていた（§197-66）。
+  //   **箱ではなく保留の記録そのもの**を出すので、箱を閉じてもここからは消えない。
+  function renderAccept(list){
+    var wrap = document.getElementById('accWrap');
+    var box  = document.getElementById('accList');
+    if(!list.length){ wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    document.getElementById('accBadge').textContent = list.length + '件';
+    var note = document.getElementById('accNote');
+    if(note) note.textContent = '［反映する］を押すまで台帳は変わりません。変更しなくてよければ［見送る］を押してください。';
+    box.innerHTML = '';
+    list.forEach(function(p){
+      var el = document.createElement('div'); el.className = 'item acc';
+      var md = (p.at||'').slice(5,10).replace('-','/');
+      var hm = (p.at||'').slice(11,16);
+      var move = (p.old_month || '?') + ' → ' + (p.new_month || '?');
+      // ★型式も注文番号も読めていない行がある（AIが本文から拾えなかった場合）。
+      //   名前が空のままだと見出しも確認の文も「 の検収月は…」と空白で始まり、何の件か分からなくなる。
+      var name = p.kata || p.order_no || ('#' + p.id + ' の検収月変更');
+      el.innerHTML =
+        '<div class="due n tnum">' + esc(md) + '<small>' + esc(hm) + '</small></div>' +
+        '<div class="mid"><div class="kata"><span class="name">' + esc(name) + '</span></div>' +
+          '<div class="sum">' + esc((p.staff ? p.staff + '様：' : '') + move + '検収' +
+            (p.order_no ? '（' + p.order_no + '）' : '')) + '</div>' +
+          '<div class="meta"></div></div>' +
+        '<div class="qty tnum">#' + p.id + '</div>';
+      var meta = el.querySelector('.meta');
+      if(p.can_apply){
+        var go = document.createElement('span');
+        go.className = 'doit'; go.textContent = '反映する';
+        go.title = '台帳の検収月を ' + (p.new_month||'') + ' にします';
+        go.addEventListener('click', function(){
+          if(!window.confirm(name + ' を ' + (p.new_month||'') + '検収 にします。\nよろしいですか？')) return;
+          go.classList.add('busy'); go.textContent = '…';
+          callChange('applychg', p.id).then(function(res){
+            if(res && res.ok){ el.remove(); recountAccept(); refresh(); }
+            else { go.classList.remove('busy'); go.textContent = '反映する';
+                   window.alert((res && res.error) ? res.error : 'できませんでした。通信をご確認ください。'); }
+          });
+        });
+        meta.appendChild(go);
+      } else {
+        var ng = document.createElement('span');
+        ng.className = 'wu bad';
+        ng.textContent = '注文番号か月が読めていません（Claudeにご依頼ください）';
+        meta.appendChild(ng);
+      }
+      var sk = document.createElement('span');
+      sk.className = 'skip'; sk.textContent = '見送る';
+      sk.title = '台帳は変えずに、この件を閉じます';
+      sk.addEventListener('click', function(){
+        if(!window.confirm(name + ' を見送ります。台帳は変えません。\nよろしいですか？')) return;
+        sk.classList.add('busy'); sk.textContent = '…';
+        callChange('skipchg', p.id).then(function(res){
+          if(res && res.ok){ el.remove(); recountAccept(); }
+          else { sk.classList.remove('busy'); sk.textContent = '見送る';
+                 window.alert((res && res.error) ? res.error : 'できませんでした。通信をご確認ください。'); }
+        });
+      });
+      meta.appendChild(sk);
+      box.appendChild(el);
+    });
+  }
+  // ［反映する］／［見送る］を送る（§197-67）。読み取りと同じ鍵（合鍵＋覚えている合言葉）を使う。
+  function callChange(what, id){
+    var saved=''; try{ saved=localStorage.getItem('nlpass')||''; }catch(e){}
+    return fetch(API + '?k=' + encodeURIComponent(K) + '&' + what + '=' + encodeURIComponent(id), {
+      headers: { 'x-view-pass': encodeURIComponent(saved) }
+    }).then(function(r){ return r.json().catch(function(){ return null; }); })
+      .catch(function(){ return null; });
+  }
+  function recountAccept(){
+    var box = document.getElementById('accList');
+    var items = box.querySelectorAll('.item');
+    if(!items.length){ document.getElementById('accWrap').classList.add('hidden'); return; }
+    document.getElementById('accBadge').textContent = items.length + '件';
+  }
+
   function renderTodos(list, asof){
     var wrap = document.getElementById('todoWrap');
     var box  = document.getElementById('todoList');
@@ -231,7 +330,8 @@
         btn.classList.add('busy'); btn.textContent = '…';
         solveTodo(t.id).then(function(res){
           if(res && res.ok){ el.remove(); recountTodos(); }
-          else { btn.classList.remove('busy'); btn.textContent = '解決'; window.alert('できませんでした。通信をご確認ください。'); }
+          else { btn.classList.remove('busy'); btn.textContent = '解決';
+                 window.alert((res && res.error) ? res.error : 'できませんでした。通信をご確認ください。'); }
         });
       });
       box.appendChild(el);
@@ -242,7 +342,10 @@
     var saved=''; try{ saved=localStorage.getItem('nlpass')||''; }catch(e){}
     return fetch(API + '?k=' + encodeURIComponent(K) + '&done=' + encodeURIComponent(id), {
       headers: { 'x-view-pass': encodeURIComponent(saved) }
-    }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+    // ★止められた理由（409＝未反映の検収月変更が残っている）を捨てない（§197-67）。
+    //   以前は r.ok でないと null にしていたので「通信をご確認ください」と出て、**理由が消えていた**。
+    }).then(function(r){ return r.json().catch(function(){ return null; }); })
+      .catch(function(){ return null; });
   }
   // 行を消したあと、見出しの件数を数え直す（0件になったら箱ごと隠す）
   function recountTodos(){
@@ -276,6 +379,7 @@
 
   function render(d){
     document.getElementById('asof').textContent = (d.asof||'').replace(/-/g,'/') + ' 時点';
+    renderAccept(d.accept_pending || []);
     renderTodos(d.todos || [], d.asof || '');
     document.getElementById('mlabel').textContent = d.month_label;
     document.getElementById('mlabel2').textContent = d.month_label;
