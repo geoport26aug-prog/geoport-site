@@ -239,7 +239,9 @@
           if(!window.confirm(name + ' を ' + (p.new_month||'') + '検収 にします。\nよろしいですか？')) return;
           go.classList.add('busy'); go.textContent = '…';
           callChange('applychg', p.id).then(function(res){
-            if(res && res.ok){ el.remove(); recountAccept(); refresh(); }
+            if(res && res.ok){ el.remove(); recountAccept(); refresh();
+              // ★承知の返信の下書きができたことをお知らせする（§197-69）。できなかったときも黙らない。
+              if(res.ack_note) window.alert(res.ack_note); }
             else { go.classList.remove('busy'); go.textContent = '反映する';
                    window.alert((res && res.error) ? res.error : 'できませんでした。通信をご確認ください。'); }
           });
