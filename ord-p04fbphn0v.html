@@ -568,6 +568,8 @@ function paneOrder(){
            '<div class="meta"><span class="tag r">' + esc(a.kind) + "</span></div>" +
            '<p class="note">' + esc(a.detail).replace(/\n/g,"<br>") + "</p>" +
            (a.jc_mail_id ? '<div class="btns"><button class="btn ok" data-jcmail="' + a.jc_mail_id + '">確認した</button></div>' : "") +
+           /* ★2026-12-18：お客様の返信が注文書でないとき。押すと要対応から下りる（返信の記録は残る） */
+           (a.po_ack_id ? '<div class="btns"><button class="btn ok" data-poack="' + a.po_ack_id + '">確認した</button></div>' : "") +
            (String(a.key||"").indexOf("jcpay")===0 && a.order_id ? '<div class="btns"><button class="btn ok" data-jcpaid="' + a.order_id + '">JCに払った</button></div>' : "") +
            "</div>";
     });
@@ -1602,6 +1604,15 @@ function wire(){
       var id = Number(b.getAttribute("data-jcmail"));
       b.disabled = true;
       act({ action:"jc_mail_confirm", id:id }).then(function(){ toast("確認済みにしました"); reload(); })
+        .catch(function(e){ b.disabled=false; toast(e.message, true); });
+    });
+  });
+  // ★お客様の返信を対応済みにした（2026-12-18）
+  root.querySelectorAll("[data-poack]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = Number(b.getAttribute("data-poack"));
+      b.disabled = true;
+      act({ action:"po_ack", id:id }).then(function(){ toast("確認済みにしました"); reload(); })
         .catch(function(e){ b.disabled=false; toast(e.message, true); });
     });
   });
