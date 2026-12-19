@@ -39,6 +39,8 @@
   .profit2{position:absolute;right:16px;top:14px;text-align:right}
   .profit2 .pv{font-size:16px;font-weight:700;color:var(--good);letter-spacing:.01em}
   .profit2 .pl{display:block;font-size:10px;color:var(--ink-faint);font-weight:600;margin-top:1px}
+  /* ★原価がまだ分からない注文があるときだけ色を付ける（§197-70）。粗利はその分だけ少なく見えている。 */
+  .profit2 .pl.gap{color:var(--warn)}
   /* ★利益率（§118・逆ざや検出）。文言は付けず数字だけ。マイナス＝赤、10%未満＝注意色。 */
   .profit2 .pr{display:block;font-size:11px;font-weight:700;margin-top:2px;color:var(--ink-soft)}
   /* ★お届け予定日「予定9/10」（S要望 2026-09-03）。出荷済みで予定日が分かっている品にだけ出る */
@@ -388,7 +390,11 @@
     document.getElementById('oTotal').innerHTML = '<span class="yen">¥</span>' + plain(d.order_total);
     document.getElementById('oCount').textContent = d.order_count + '件';
     document.getElementById('profit').textContent = plain(d.gross_profit);
-    document.getElementById('profitN').textContent = d.order_count + ' / ' + d.profit_known_count;
+    // ★「37 / 36」とだけ並べると、どちらが何の数か分からない（実際にS様が逆に読まれた・§197-70）。
+    //   いつでも「原価判明 36/37件」と読める形にし、揃っていないときだけ色を付ける。
+    var pN = document.getElementById('profitN');
+    pN.textContent = '原価判明 ' + d.profit_known_count + '/' + d.order_count + '件';
+    pN.className = 'pl tnum' + (d.profit_known_count < d.order_count ? ' gap' : '');
     // 率＝粗利 ÷「原価が判明している注文の売上」。分母を粗利と同じ範囲に揃える（違う範囲で割ると率が実際より低く出る）
     var mr = rateInfo(d.profit_known_total, d.profit_known_total - d.gross_profit);
     var pR = document.getElementById('profitR');
