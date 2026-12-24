@@ -247,6 +247,10 @@ var toastTimer=null;
 function showPrintBox(r){
   var u = r && r.print_urls; if(!u) return;
   var items = [
+    /* ★2026-12-24 新設：分納の途中の便にだけ出る「お届けの明細」。
+       納品書は全品お届け後に1通だけ（適格請求書を何通も出すと消費税の端数が積み上がるため）。
+       それでもお客様は箱ごとに中身を示す紙が要るので、**金額を1円も載せない紙**を1枚入れる。 */
+    ["packing",  "お届けの明細",             "この箱の中身です。必ず同梱してください（金額は載りません）"],
     ["notice",   "取り付けのご注意",         "製品に同梱します"],
     ["warranty", "保証のご案内",             "製品に同梱します"],
     ["delivery", "納品書 兼 適格請求書",     "ご希望のお客様には同梱します（金額が載ります）"]
@@ -257,7 +261,8 @@ function showPrintBox(r){
   b.innerHTML = '<h3>書類ができました</h3>' +
     '<div class="sub">' + esc(r.order_no || "") + '　印刷して、同梱するものを箱に入れてから封をしてください。<br>' +
     /* ★2026-12-24：納品書が無い＝まだ残りの台数がある便。黙っていると「出ていない」と見える。 */
-    (!u.delivery ? '<b>この便は納品書を作りません</b>（残りの品を出し終えたときに、まとめて1通お出しします）。<br>' : '') +
+    (!u.delivery ? '<b>この便は納品書を作りません。</b>かわりに<b>「お届けの明細」</b>を入れてください' +
+                   '（残りの品を出し終えたときに、納品書をまとめて1通お出しします）。<br>' : '') +
     'このリンクは30分で使えなくなります。<b>切れても「最近出した便」の「書類を印刷する」から出し直せます。</b></div>' +
     items.map(function(x){
       return '<a href="' + esc(u[x[0]]) + '" target="_blank" rel="noopener">' + x[1] + '<small>' + x[2] + '</small></a>';
@@ -1217,7 +1222,7 @@ function paneShip(){
   var sent = D.shipped || [];
   if(sent.length){
     h += '<h2 style="margin-top:22px">最近出した便<span class="cnt">' + sent.length + "件</span></h2>" +
-         '<p class="note">書類を印刷しなおせます（取り付けのご注意・保証のご案内。納品書は出ているときだけ）。</p>';
+         '<p class="note">書類を印刷しなおせます（お届けの明細・取り付けのご注意・保証のご案内。納品書は出ているときだけ）。</p>';
     sent.forEach(function(o){
       h += '<div class="sent"><div class="hd">' + esc(o.company) + "　" + esc(o.order_no) + "</div>" +
            '<div class="ln">' + ymd(o.shipped_at) + " 出荷　" + o.units + "台" +
@@ -2049,7 +2054,7 @@ function wire(){
           if(r.remaining){
             if(r.delivery_error){
               showDocFailBox(r, "同梱する紙が出来ていません（出荷は記録済み）",
-                "「取り付けのご注意」「保証のご案内」が作れませんでした。", r.delivery_error);
+                "「お届けの明細」「取り付けのご注意」「保証のご案内」が作れませんでした。", r.delivery_error);
             } else if(pu && (pu.notice || pu.warranty)){
               showPrintBox(r);
             }
