@@ -45,6 +45,17 @@ h2 .cnt{font-size:12px;color:var(--sub);font-weight:400}
 /* ★2026-12-23：お客様からの納品のご指定（時間帯など）。見落とすと約束を破るので目を引く色にする */
 .shipnote{background:#fdf3e2;border-left:4px solid var(--warn);border-radius:6px;padding:9px 11px;margin:9px 0;font-size:14px;line-height:1.7}
 .shipnote b{color:var(--warn)}
+/* ★2026-12-24：選んだ写真の一覧（1枚ずつ外せる） */
+.picked{margin:6px 0 0}
+.picked .pk{display:flex;align-items:center;gap:8px;background:#f4f6f8;border-radius:6px;padding:6px 9px;margin:4px 0;font-size:13px}
+.picked .pk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picked .pk b{color:var(--ink);font-weight:600;white-space:nowrap}
+.picked .pk button{border:0;background:#dfe4ea;color:#333;border-radius:5px;width:30px;height:30px;font-size:17px;line-height:1;cursor:pointer;flex:none}
+.picked .over{background:#fdecea;color:#b3261e;border-radius:6px;padding:8px 10px;margin:4px 0;font-size:13px;font-weight:600}
+/* ★2026-12-24：最近出した便（書類を印刷しなおす） */
+.sent{background:#f4f6f8;border-radius:8px;padding:10px 12px;margin:8px 0}
+.sent .hd{font-weight:600;font-size:14px}
+.sent .ln{font-size:13px;color:#555;margin-top:3px;line-height:1.7}
 .addr .zip{color:var(--sub);font-size:12.5px}
 .it{padding:7px 0;border-top:1px dashed var(--line)}
 .it:first-of-type{border-top:0}
@@ -150,6 +161,21 @@ function yen(n){ return "¥" + Number(n||0).toLocaleString("ja-JP"); }
 function el(id){ return document.getElementById(id); }
 function md(d){ if(!d) return ""; var p=String(d).slice(0,10).split("-"); return p[1]*1+"月"+p[2]*1+"日"; }
 function ymd(d){ if(!d) return ""; var p=String(d).slice(0,10).split("-"); return p[0]+"年"+p[1]*1+"月"+p[2]*1+"日"; }
+
+/* ★2026-12-24：出荷日の選択に使う。**サーバーが返した基準日（D.today）から数える**。
+   ⚠️端末の時計から数えない。スマホの時計が合っていないと1日ずれる。 */
+function ymdPlus(n){
+  var t = String(D.today || "").slice(0, 10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t)) return "";
+  var d = new Date(t + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function jpShort(n){
+  var t = ymdPlus(n); if(!t) return "";
+  var d = new Date(t + "T00:00:00Z");
+  return (t.slice(5,7)*1) + "月" + (t.slice(8,10)*1) + "日（" + "日月火水木金土".charAt(d.getUTCDay()) + "）";
+}
 /* ★時刻（UTC）を「日本時間」に直す（2026-09-11 追加／2026-09-12 に時刻まで出せるよう一本化）。
    md() と ymd() は台帳の「日付だけ」の値（2026-09-11 のような文字列）用で、文字を切っているだけ。
    timestamptz（UTC）をそのまま切ると、日本の 00:00〜09:00 の出来事が**前日**として出て、
@@ -166,6 +192,40 @@ function jstStr(ts){
 }
 function ymdJ(ts){ return ts ? ymd(jstStr(ts)) : ""; }
 function val(id){ var e=el(id); return e ? e.value.trim() : ""; }
+
+/* ★2026-12-24：選んだ写真の控え。鍵は入力欄のid（ip-12 / rp-12）。
+   ⚠️画面を描き直すと入力欄は作り直されるが、ここは残る＝選んだものが消えない。 */
+var PICK = {};
+var PICK_MAX = 4;
+/* ★2026-12-24：型番が写真と食い違ったとき、承知のうえで記録する印（個体ごと）。
+   組立品は銘板に本体とは別の番号が刷ってあることがあるため、逃げ道を1つだけ残す。
+   ⚠️押すたびに消す（次の検品に持ち越さない）。 */
+var FORCE = {};
+function pickOf(id){ return PICK[id] || []; }
+function drawPick(id){
+  var box = el((id.split("-")[0]==="ip" ? "ipp-" : "rpp-") + id.split("-")[1]);
+  if(!box) return;
+  var fs = pickOf(id);
+  if(!fs.length){ box.innerHTML = ""; return; }
+  var h = "";
+  if(fs.length > PICK_MAX){
+    h += '<div class="over">🔴 ' + fs.length + '枚えらんでいます。<b>' + PICK_MAX +
+         '枚までです。</b>下の ✕ で減らしてください。</div>';
+  }
+  h += fs.map(function(f, i){
+    return '<div class="pk"><span>' + esc(f.name) + '</span><b>' +
+           Math.max(1, Math.round(f.size/1024)) + 'KB</b>' +
+           '<button type="button" data-pick="' + id + '" data-i="' + i + '" title="この写真を外す">✕</button></div>';
+  }).join("");
+  box.innerHTML = h;
+  box.querySelectorAll("[data-pick]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-pick"), i = Number(b.getAttribute("data-i"));
+      PICK[k] = pickOf(k).filter(function(_, j){ return j !== i; });
+      drawPick(k);
+    });
+  });
+}
 
 var toastTimer=null;
 /* ★2026-09-14：出荷の直後に、印刷する書類を開くための箱を出す（S決定）。
@@ -184,7 +244,9 @@ function showPrintBox(r){
   if(!b){ b = document.createElement("div"); b.id = "printbox"; document.body.appendChild(b); }
   b.innerHTML = '<h3>書類ができました</h3>' +
     '<div class="sub">' + esc(r.order_no || "") + '　印刷して、同梱するものを箱に入れてから封をしてください。<br>' +
-    'このリンクは30分で使えなくなります（あとで必要になったらSに言ってください）。</div>' +
+    /* ★2026-12-24：納品書が無い＝まだ残りの台数がある便。黙っていると「出ていない」と見える。 */
+    (!u.delivery ? '<b>この便は納品書を作りません</b>（残りの品を出し終えたときに、まとめて1通お出しします）。<br>' : '') +
+    'このリンクは30分で使えなくなります。<b>切れても「最近出した便」の「書類を印刷する」から出し直せます。</b></div>' +
     items.map(function(x){
       return '<a href="' + esc(u[x[0]]) + '" target="_blank" rel="noopener">' + x[1] + '<small>' + x[2] + '</small></a>';
     }).join("") +
@@ -764,7 +826,7 @@ function paneOrder(){
     if(o.ship_note) h += '<div class="shipnote"><b>📦 納品のご指定</b><br>' + esc(o.ship_note) + "</div>";
     h += '<div style="margin:9px 0">' +
            '<label class="f">納品のご指定（お客様からの時間帯・曜日など。<b>奥様の札にも出ます</b>）</label>' +
-           '<input class="f" id="sn-' + o.id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
+           '<input class="f" id="snote-' + o.id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
            '<div class="btns"><button class="btn" data-snsave="' + o.id + '">ご指定を記録する</button></div>' +
          "</div>";
     // この受注に関わる要対応を、カードの中に畳み込む（JC書類の「確認した」だけ。支払いは「次の1手」に出るので重ねない）
@@ -1014,6 +1076,12 @@ function paneInspect(){
               （2026-09-17 に実際に詰まった）。外すと「写真ライブラリ／写真を撮る／ファイルを選択」の
               3つが出るので、**その場で撮るのも、あとから選ぶのも、どちらもできる**。 */
            '<input class="f" type="file" accept="image/*" multiple id="ip-' + u.unit_id + '">' +
+           /* ★2026-12-24：選んだ写真をその場で1枚ずつ外せるようにした。
+              これまでは7枚選んでしまうと「4枚までにしてください」と出るだけで、
+              **選び直す手段が無かった**（2026-12-24 にSが実際に詰まった）。
+              ⚠️スマホの選択欄は中身を1枚だけ抜くことができないので、
+                選んだものをJS側で覚えておき、その一覧から外す形にする。 */
+           '<div class="picked" id="ipp-' + u.unit_id + '"></div>' +
            '<div class="note" id="ipn-' + u.unit_id + '">' +
              (done ? '保存済みの写真 ' + done + ' 枚（撮り直すと足されます。前の写真は消えません）'
                    : 'その場で撮っても、撮ってある写真から選んでも構いません。まとめて選べます。') + '</div>' +
@@ -1065,7 +1133,7 @@ function paneShip(){
     if(D.role==="s"){
       h += '<div style="margin:9px 0">' +
              '<label class="f">納品のご指定（お客様からの時間帯・曜日など。<b>奥様の画面に出ます</b>）</label>' +
-             '<input class="f" id="sn-' + o.order_id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
+             '<input class="f" id="snote-' + o.order_id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
              '<div class="btns"><button class="btn" data-snsave="' + o.order_id + '">ご指定を記録する</button></div>' +
            "</div>";
     }
@@ -1087,8 +1155,17 @@ function paneShip(){
              /* 🔴ここは**あとから足す**ための欄。capture が付いていると
                 カメラしか開かず、**手元にある写真を選べない＝機能の目的が果たせない**（2026-09-17 発覚）。 */
              '<input class="f" type="file" accept="image/*" multiple id="rp-' + u.unit_id + '">' +
+             '<div class="picked" id="rpp-' + u.unit_id + '"></div>' +
              '<div class="btns"><button class="btn" data-redosave="' + u.unit_id + '">記録する</button></div>' +
-           "</div></div></div>";
+           "</div>" +
+           /* ★2026-12-24 新設：検品の取り消し（Sだけ）。
+              2026-12-24 に検品待ちの品目を取り違えて写真を上げたが、**取り消す手段が無かった**。
+              まだ届いていない品が「出荷待ち」に並び、台帳に検品OKが残った。
+              ⚠️写真も保管庫から消える。出荷済みのものは取り消せない（SQL側が弾く）。 */
+           (D.role==="s"
+             ? '<div class="btns"><button class="btn dang" data-insundo="' + u.unit_id + '">この検品を取り消す（品目を取り違えたとき）</button></div>'
+             : "") +
+           "</div></div>";
     });
     h += '<div class="meta">' + (o.customer_po_no ? "先方注番 " + esc(o.customer_po_no) + "　" : "") +
          (o.pending_inspection ? '<span class="tag w">検品がまだの品が' + o.pending_inspection + "台あります（ここには出ていません）</span>" : "検品はすべて済んでいます") + "</div>";
@@ -1097,11 +1174,43 @@ function paneShip(){
              "<option>ヤマト運輸</option><option>佐川急便</option><option>西濃運輸</option><option>福山通運</option><option>日本郵便</option><option>その他</option></select></div>" +
            '<div><label class="f">伝票番号（必須）</label><input class="f" id="sn-' + o.order_id + '" inputmode="numeric" placeholder="4567-8901-2345"></div>' +
          "</div>" +
-         '<label class="f">お届け日（空のままなら「出荷日の翌日」になります。保証はこの日から数えます）</label>' +
+         /* ★★2026-12-24 新設：出荷日を選べるようにした★★
+            ■ なぜ要るか（S 2026-12-24）
+              ヤマトの送り状は「集荷の前日の夜」に発行することがある。番号は先にできて、荷物は翌日出る。
+              これまで出荷日は**押した日に固定**だったので、前夜に記録すると1日早くなり、
+              保証の起算日（お届け日＝出荷日の翌日）も納品書の日付も、全部1日ずれていた。
+            ■ 既定は「今日」。前夜に記録するときだけ「明日」に変える。 */
+         '<label class="f">この荷物を出す日（送り状を前の晩に作ったときは「明日」にしてください）</label>' +
+         '<select class="f" id="sp-' + o.order_id + '">' +
+           '<option value="">今日（' + jpShort(0) + '）出します</option>' +
+           '<option value="' + ymdPlus(1) + '">明日（' + jpShort(1) + '）出します</option>' +
+         "</select>" +
+         '<label class="f" style="margin-top:8px">お届け日（空のままなら「出す日の翌日」になります。保証はこの日から数えます）</label>' +
          '<input class="f" type="date" id="sd-' + o.order_id + '">' +
          '<div class="btns"><button class="btn pri" data-doship="' + o.order_id + '">出荷済みにする</button></div></div>';
   });
   h += '<p class="note">検品がまだのもの・NGのものは、ここには出てきません。</p>';
+
+  /* ★★2026-12-24 新設：最近出した便から、書類を印刷しなおす★★
+     ■ なぜ要るか
+       印刷のリンクは30分で切れる。切れたあと**出し直す道が画面に無かった**
+       （箱に「あとで必要になったらSに言ってください」と書いてあるだけだった）。
+     ■ 出し終えた受注は「出荷待ち」から消えるので、ここに別の箱として出す。 */
+  var sent = D.shipped || [];
+  if(sent.length){
+    h += '<h2 style="margin-top:22px">最近出した便<span class="cnt">' + sent.length + "件</span></h2>" +
+         '<p class="note">書類を印刷しなおせます（取り付けのご注意・保証のご案内。納品書は出ているときだけ）。</p>';
+    sent.forEach(function(o){
+      h += '<div class="sent"><div class="hd">' + esc(o.company) + "　" + esc(o.order_no) + "</div>" +
+           '<div class="ln">' + ymd(o.shipped_at) + " 出荷　" + o.units + "台" +
+             (o.carrier ? "　" + esc(o.carrier) : "") +
+             (o.shipment_no ? "　伝票 " + esc(o.shipment_no) : "") +
+             (o.left ? '　<span class="tag w">まだ' + o.left + "台残っています</span>" : "") + "<br>" +
+             o.lines.map(function(l){ return esc(l.article) + " " + l.unit_no + "台目"; }).join("／") +
+           "</div>" +
+           '<div class="btns"><button class="btn" data-papers="' + o.order_id + '">書類を印刷する</button></div></div>';
+    });
+  }
   return h;
 }
 
@@ -1713,6 +1822,24 @@ function wire(){
   });
 
   // 検品
+  /* ★★2026-12-24 新設：選んだ写真を1枚ずつ外せるようにする★★
+     ■ なぜ要るか
+       スマホで7枚選んでしまったとき、これまでは「写真は4枚までにしてください」と
+       出るだけで、**選び直すことも、1枚だけ外すこともできなかった**（Sが実際に詰まった）。
+     ■ なぜ選択欄から直接抜けないか
+       <input type="file"> の中身は、1枚だけ取り除くことができない（仕様）。
+       そこで**選ばれたものをJS側（PICK）で覚えておき、送るときはそちらを使う**。
+     ■ 枚数の上限は4枚（AIに読ませる1回ぶんの上限）。5枚以上のときは赤く出し、ボタンを押しても進まない。 */
+  root.querySelectorAll('input[type="file"]').forEach(function(inp){
+    if(!/^(ip|rp)-/.test(inp.id)) return;
+    inp.addEventListener("change", function(){
+      PICK[inp.id] = [].slice.call(inp.files || []);
+      inp.value = "";                 // ★欄は空に戻す。覚えるのはPICKの側だけにする（二重に数えない）
+      drawPick(inp.id);
+    });
+    drawPick(inp.id);
+  });
+
   root.querySelectorAll("[data-insp]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = Number(b.getAttribute("data-insp")), result = b.getAttribute("data-result");
@@ -1732,6 +1859,7 @@ function wire(){
                        serial:val("is-"+id), seal:val("ik-"+id), note:note, photos:photos });
         })
         .then(function(r){
+          delete PICK["ip-" + id]; delete FORCE[id];   // ★記録できたら控えを捨てる
           var msg = "検品 " + result + " を記録しました（" + r.order_no + "／残り" + r.remaining + "台）";
           if(r.photos) msg += "／写真" + r.photos + "枚";
           if(r.mismatches && r.mismatches.length){
@@ -1745,7 +1873,25 @@ function wire(){
           toast(msg);
           return reload();
         })
-        .catch(function(e){ b.disabled=false; b.textContent=was; toast(e.message, true); });
+        .catch(function(e){
+          b.disabled = false; b.textContent = was;
+          /* ★2026-12-24：型番の食い違いで止まったとき。
+             黙って帯を出すだけだと「なぜ入らないのか」が分からず、同じことを繰り返す。
+             その場で中身を見せ、**品目を選び直す**か**承知のうえで記録する**かを選べるようにする。 */
+          if(e.message && e.message.indexOf("それでもこの品目で記録する") >= 0){
+            if(confirm(e.message.replace("／組立品などで銘板の番号が本体と違う場合は「それでもこの品目で記録する」を押してください。", "") +
+                       "\n\n【OK】を押すと、承知のうえでこの品目に記録します" +
+                       "（組立品などで銘板の番号が本体と違うとき）。" +
+                       "\n【キャンセル】を押すと、何もしません。品目を選び直してください。")){
+              FORCE[id] = true;
+              b.click();          // ★同じ写真のまま、もう一度送る（PICKに残っている）
+              return;
+            }
+            FORCE[id] = false;
+            return;
+          }
+          toast(e.message, true);
+        });
     });
   });
 
@@ -1764,7 +1910,10 @@ function wire(){
   root.querySelectorAll("[data-snsave]").forEach(function(b){
     b.addEventListener("click", function(){
       var oid = Number(b.getAttribute("data-snsave"));
-      var note = val("sn-" + oid);
+      /* ★2026-12-24：snote- に改名した。以前は伝票番号の欄と同じ sn- で、
+         Sの画面では**伝票番号を打っても読まれず、ご指定の文がそのまま送られる**状態だった
+         （奥様の画面はご指定の欄が出ないので偶然動いていた）。 */
+      var note = val("snote-" + oid);
       b.disabled = true; var was = b.textContent; b.textContent = "記録中…";
       act({ action:"ship_note", order_id:oid, note:note })
         .then(function(r){
@@ -1778,8 +1927,9 @@ function wire(){
     b.addEventListener("click", function(){
       var uid = Number(b.getAttribute("data-redosave"));
       var serial = val("rs-" + uid);
-      var fi = el("rp-" + uid);
-      var files = (fi && fi.files) ? [].slice.call(fi.files) : [];
+      /* ★2026-12-24：選択欄ではなく PICK（選び直せる控え）から取る */
+      var files = pickOf("rp-" + uid);
+      if(files.length > PICK_MAX){ toast("写真は" + PICK_MAX + "枚までです。✕ で減らしてください", true); return; }
       if(!serial && !files.length){ toast("製造番号を入れるか、写真を選んでください", true); return; }
       if(files.length > 4){ toast("写真は4枚までにしてください", true); return; }
       b.disabled = true; var was = b.textContent; b.textContent = files.length ? "写真を送っています…" : "記録中…";
@@ -1791,6 +1941,43 @@ function wire(){
           toast("記録しました" + (r.number_source ? "（番号の出どころ：" + r.number_source + "）" : "") +
                 (r.ai_error ? "／写真の読み取りは失敗しましたが、写真と番号は残っています" : ""));
           return reload();
+        })
+        .catch(function(e){ b.disabled=false; b.textContent=was; toast(e.message, true); });
+    });
+  });
+
+  /* ★2026-12-24 新設：検品の取り消し（Sだけ）。写真も保管庫から消える。 */
+  root.querySelectorAll("[data-insundo]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var uid = Number(b.getAttribute("data-insundo"));
+      if(!confirm("この1台の検品を取り消します。\n\n・撮った写真も消えます\n・「検品待ち」に戻ります\n\n" +
+                  "品目を取り違えて写真を上げてしまったときに使ってください。よろしいですか？")) return;
+      b.disabled = true; var was = b.textContent; b.textContent = "取り消しています…";
+      act({ action:"inspect_undo", unit_id:uid })
+        .then(function(r){
+          toast(r.order_no + "：" + r.article + " " + r.unit_no + "台目の検品を取り消しました" +
+                (r.photos_removed ? "（写真" + r.photos_removed + "枚も消しました）" : ""));
+          return reload();
+        })
+        .catch(function(e){ b.disabled=false; b.textContent=was; toast(e.message, true); });
+    });
+  });
+
+  /* ★2026-12-24 新設：書類を印刷しなおす（奥様も押せる）。 */
+  root.querySelectorAll("[data-papers]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = Number(b.getAttribute("data-papers"));
+      b.disabled = true; var was = b.textContent; b.textContent = "書類を作っています…";
+      act({ action:"papers", order_id:id })
+        .then(function(r){
+          b.disabled = false; b.textContent = was;
+          var pu = r.print_urls;
+          if(!pu || !(pu.notice || pu.warranty || pu.delivery)){
+            showDocFailBox(r, "印刷のリンクが作れません",
+              "書類は作れましたが、取り出し口が作れませんでした。篠原にお知らせください。", "");
+            return;
+          }
+          showPrintBox(r);
         })
         .catch(function(e){ b.disabled=false; b.textContent=was; toast(e.message, true); });
     });
@@ -1808,7 +1995,10 @@ function wire(){
       var o = D.shipping.filter(function(x){ return x.order_id===id; })[0];
       if(!confirm(o.company + " へ " + ids.length + "台を出荷済みにします。\n伝票番号 " + sno + "\n\nこの操作で保証の時計が動き出します。よろしいですか？")) return;
       b.disabled = true;
-      act({ action:"ship", order_id:id, unit_ids:ids, carrier:el("sc-"+id).value, shipment_no:sno, delivered_on:val("sd-"+id)||null })
+      act({ action:"ship", order_id:id, unit_ids:ids, carrier:el("sc-"+id).value, shipment_no:sno,
+            delivered_on:val("sd-"+id)||null,
+            /* ★2026-12-24：前の晩に送り状を作ったときは「明日」を渡す（空なら今日） */
+            shipped_on:val("sp-"+id)||null })
         .then(function(r){
           toast(r.order_no + "：" + r.shipped + "台を出荷済みにしました（保証の起算日 " + ymd(r.delivered_on) + "）" +
                 (r.remaining ? "／まだ" + r.remaining + "台残っています" : ""));
@@ -1822,7 +2012,17 @@ function wire(){
                ③ ふつう → 印刷の箱
                ※分納の途中（remaining>0）は、まだ書類を作らない決まりなので何も出さない。 */
           var pu = r.print_urls;
-          if(r.remaining){ /* 分納の途中。書類はまだ作らない */ }
+          /* ★★2026-12-24：分納の途中でも「取り付けのご注意」「保証のご案内」の2枚は作る★★
+             これまではここで何も出さず、**箱に入れる紙が1枚も出てこなかった**。
+             納品書だけは最後にまとめて1通（消費税の端数が積み上がるため）。 */
+          if(r.remaining){
+            if(r.delivery_error){
+              showDocFailBox(r, "同梱する紙が出来ていません（出荷は記録済み）",
+                "「取り付けのご注意」「保証のご案内」が作れませんでした。", r.delivery_error);
+            } else if(pu && (pu.notice || pu.warranty)){
+              showPrintBox(r);
+            }
+          }
           else if(r.delivery_error){
             showDocFailBox(r, "書類が出来ていません（出荷は記録済み）",
               "印刷する書類（納品書・保証のご案内・取り付けのご注意）が作れませんでした。", r.delivery_error);
