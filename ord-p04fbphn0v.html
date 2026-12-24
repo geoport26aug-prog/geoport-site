@@ -42,6 +42,9 @@ h2 .cnt{font-size:12px;color:var(--sub);font-weight:400}
 .co{font-size:16px;font-weight:700}
 .no{font-size:12px;color:var(--sub);font-family:ui-monospace,Menlo,monospace}
 .addr{background:var(--soft);border-radius:6px;padding:9px 11px;margin:9px 0;font-size:14px;line-height:1.65}
+/* ★2026-12-23：お客様からの納品のご指定（時間帯など）。見落とすと約束を破るので目を引く色にする */
+.shipnote{background:#fdf3e2;border-left:4px solid var(--warn);border-radius:6px;padding:9px 11px;margin:9px 0;font-size:14px;line-height:1.7}
+.shipnote b{color:var(--warn)}
 .addr .zip{color:var(--sub);font-size:12.5px}
 .it{padding:7px 0;border-top:1px dashed var(--line)}
 .it:first-of-type{border-top:0}
@@ -1047,6 +1050,17 @@ function paneShip(){
     } else {
       h += '<div class="addr"><span class="tag r">納品先が入っていません</span><br>Sに住所を入れてもらってから出荷してください。</div>';
     }
+    /* ★2026-12-23：お客様からの納品のご指定。備考(note)には仕入値が入るので、この短い欄だけを渡している */
+    if(o.ship_note){
+      h += '<div class="shipnote"><b>📦 納品のご指定</b><br>' + esc(o.ship_note) + "</div>";
+    }
+    if(D.role==="s"){
+      h += '<div style="margin:9px 0">' +
+             '<label class="f">納品のご指定（お客様からの時間帯・曜日など。<b>奥様の画面に出ます</b>）</label>' +
+             '<input class="f" id="sn-' + o.order_id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
+             '<div class="btns"><button class="btn" data-snsave="' + o.order_id + '">ご指定を記録する</button></div>' +
+           "</div>";
+    }
     o.units.forEach(function(u){
       h += '<div class="uline"><input type="checkbox" checked data-ship="' + o.order_id + '" value="' + u.unit_id + '">' +
            '<div><span class="kata">' + esc(u.article) + "</span>　" + u.unit_no + "台目" +
@@ -1736,6 +1750,20 @@ function wire(){
       ev.preventDefault();
       var box = el("rb-" + a.getAttribute("data-redo"));
       if(box){ box.hidden = !box.hidden; a.textContent = box.hidden ? "番号・写真を足す" : "閉じる"; }
+    });
+  });
+  /* ★2026-12-23：納品のご指定を記録する（Sだけ）。奥様の出荷カードに出る。 */
+  root.querySelectorAll("[data-snsave]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var oid = Number(b.getAttribute("data-snsave"));
+      var note = val("sn-" + oid);
+      b.disabled = true; var was = b.textContent; b.textContent = "記録中…";
+      act({ action:"ship_note", order_id:oid, note:note })
+        .then(function(r){
+          toast(r.ship_note ? "ご指定を記録しました（奥様の画面にも出ます）" : "ご指定を消しました");
+          return reload();
+        })
+        .catch(function(e){ b.disabled=false; b.textContent=was; toast(e.message, true); });
     });
   });
   root.querySelectorAll("[data-redosave]").forEach(function(b){
