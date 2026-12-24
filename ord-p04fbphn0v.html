@@ -759,6 +759,14 @@ function paneOrder(){
     h += jcline;
     h += stripHtml(idx);
     if(!o.ship_addr) h += '<p class="note"><span class="tag r">納品先が空</span> 出荷の前に住所を入れてください。</p>';
+    /* ★2026-12-23：お客様からの納品のご指定。ここで書くと、奥様の到着待ち・検品待ち・出荷待ちの札にも出る。
+       備考(note)は仕入値・粗利が入るので奥様に渡せない。この欄だけを渡している。 */
+    if(o.ship_note) h += '<div class="shipnote"><b>📦 納品のご指定</b><br>' + esc(o.ship_note) + "</div>";
+    h += '<div style="margin:9px 0">' +
+           '<label class="f">納品のご指定（お客様からの時間帯・曜日など。<b>奥様の札にも出ます</b>）</label>' +
+           '<input class="f" id="sn-' + o.id + '" maxlength="300" value="' + esc(o.ship_note || "") + '" placeholder="例：12/26〜1/4は8:00〜16:00でお願いします">' +
+           '<div class="btns"><button class="btn" data-snsave="' + o.id + '">ご指定を記録する</button></div>' +
+         "</div>";
     // この受注に関わる要対応を、カードの中に畳み込む（JC書類の「確認した」だけ。支払いは「次の1手」に出るので重ねない）
     var mine = (attnByOrder[o.id]||[]).filter(function(a){ return a.jc_mail_id; });
     if(mine.length){
