@@ -171,6 +171,18 @@ function ymdPlus(n){
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+/* ★2026-12-24：確認の文に出す日付（曜日つき）。端末の時計ではなく渡された日から数える。 */
+function plusDays(ymdStr, n){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ymdStr||"")) return "";
+  var d = new Date(ymdStr + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function jpOf(t){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t||"")) return "（不明）";
+  var d = new Date(t + "T00:00:00Z");
+  return (t.slice(5,7)*1) + "月" + (t.slice(8,10)*1) + "日（" + "日月火水木金土".charAt(d.getUTCDay()) + "）";
+}
 function jpShort(n){
   var t = ymdPlus(n); if(!t) return "";
   var d = new Date(t + "T00:00:00Z");
@@ -1185,8 +1197,14 @@ function paneShip(){
            '<option value="">今日（' + jpShort(0) + '）出します</option>' +
            '<option value="' + ymdPlus(1) + '">明日（' + jpShort(1) + '）出します</option>' +
          "</select>" +
-         '<label class="f" style="margin-top:8px">お届け日（空のままなら「出す日の翌日」になります。保証はこの日から数えます）</label>' +
+         /* ★2026-12-24：ここは**保証の起算日**。1日ずれると保証が1日短くなる。
+            🔴福岡→静岡は2日かかる（S 2026-12-24）。既定の「翌日」は多くの行き先で合わない。
+            都道府県の日数表は当社で持たない決まり（2026-09-14 S決定）なので、
+            **ヤマトの発行画面に出る「お届け予定日」をそのまま入れる**のが正しい。 */
+         '<label class="f" style="margin-top:8px">お届け日（<b>ヤマトの画面に出る「お届け予定日」を入れてください</b>）</label>' +
          '<input class="f" type="date" id="sd-' + o.order_id + '">' +
+         '<div class="note">🔴この日から<b>保証を数えます</b>。空のままだと「出す日の翌日」になります。' +
+           '遠方は2日かかることがあるので、<b>必ずヤマトの予定日を見て入れてください。</b></div>' +
          '<div class="btns"><button class="btn pri" data-doship="' + o.order_id + '">出荷済みにする</button></div></div>';
   });
   h += '<p class="note">検品がまだのもの・NGのものは、ここには出てきません。</p>';
@@ -1993,7 +2011,20 @@ function wire(){
       var sno = val("sn-" + id);
       if(!sno){ toast("伝票番号を入れてください", true); return; }
       var o = D.shipping.filter(function(x){ return x.order_id===id; })[0];
-      if(!confirm(o.company + " へ " + ids.length + "台を出荷済みにします。\n伝票番号 " + sno + "\n\nこの操作で保証の時計が動き出します。よろしいですか？")) return;
+      /* ★2026-12-24：**記録される日付を押す前に見せる**。
+         これまでは伝票番号しか出さず、お届け日が空欄だと黙って「翌日」が入っていた。
+         保証の起算日なので、1日ずれると保証が1日短くなる。 */
+      var sp = val("sp-" + id);                       // 空＝今日
+      var shipDay = sp || ymdPlus(0);
+      var dv = val("sd-" + id);                        // 空＝出す日の翌日
+      var delivDay = dv || plusDays(shipDay, 1);
+      if(!confirm(o.company + " へ " + ids.length + "台を出荷済みにします。\n\n" +
+                  "　伝票番号　" + sno + "\n" +
+                  "　出す日　　" + jpOf(shipDay) + "\n" +
+                  "　お届け日　" + jpOf(delivDay) + (dv ? "" : "　← 空欄なので自動で入れました") + "\n\n" +
+                  (dv ? "" : "⚠️遠方は2日かかることがあります。ヤマトの画面の「お届け予定日」と違うときは、\n" +
+                             "　キャンセルして「お届け日」の欄に入れ直してください。\n\n") +
+                  "🔴保証はお届け日から数えます。よろしいですか？")) return;
       b.disabled = true;
       act({ action:"ship", order_id:id, unit_ids:ids, carrier:el("sc-"+id).value, shipment_no:sno,
             delivered_on:val("sd-"+id)||null,
