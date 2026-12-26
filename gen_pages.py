@@ -157,6 +157,28 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .cta{display:inline-block;background:var(--accent);color:#ffffff;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9px;text-decoration:none;margin-top:6px;border:none;cursor:pointer;font-family:inherit}
 .cta:hover{background:var(--accent2)}
 .spec td .cta{margin:2px 0;font-size:14px;padding:11px 20px}
+/* ★2026-12-27（S指示・B案）：スマホでは見積ボタンが写真の下に隠れていた。
+   【きっかけ】お客様から「購入方法を電話で相談したい」というメールをいただいた。
+     実測すると iPhone(375×812) でボタンは**上から1078px**＝写真と7枚のサムネイルを
+     通り過ぎて**1.3画面ぶんスクロール**しないと出てこない状態だった。
+   【直し方】スマホのときだけ画面の下に貼り付けて、どこを見ていても押せるようにする。
+     ・パソコンでは出さない（表の中のボタンで十分見えている）
+     ・写真の拡大・見積フォームを開いているあいだは隠す（重ならないように）
+       → そのため、この帯は .lb と .overlay の**あとに**置くこと（~ で後ろの兄弟を指すため）
+     ・iPhoneの下端のバーに食い込まないよう safe-area ぶんを足す
+     ・フッターが帯に隠れないよう、同じ高さの余白（.stickypad）を本文の最後に置く
+   【在庫が無い型番には出さない】押す先の見積ボタンがそもそも無いため。 */
+.stickycta,.stickypad{display:none}
+@media(max-width:760px){
+  .stickypad{display:block;height:78px}
+  .stickycta{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;
+    align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--panel);border-top:1px solid var(--border);
+    box-shadow:0 -4px 16px rgba(26,38,52,.10)}
+  .stickycta .badge{flex:none}
+  .stickycta .cta{flex:1;margin:0;font-size:15px;padding:13px 10px;white-space:nowrap}
+  .lb.show ~ .stickycta,.overlay.show ~ .stickycta{display:none}
+}
 .overlay{position:fixed;inset:0;background:rgba(3,5,8,.78);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:24px 16px;overflow-y:auto}
 .overlay.show{display:flex}
 .modal{background:var(--panel);border:1px solid var(--border);border-radius:14px;width:100%;max-width:460px;margin:auto}
@@ -926,6 +948,13 @@ def render(row, slug, g=None, pos=0, gone=False):
                      #   ・幅は実測で 194px（欄389px／スマホの欄220px にも1行で収まる）。
                      #     「お見積り」だけだと96pxで、主役のボタンとして小さすぎた。
                      'onclick="openQuote()">お見積り・お問い合わせ</button></td></tr>')
+    # ★2026-12-27（S指示・B案）：スマホで下に貼り付ける帯。表のボタンと**同じ関数**を呼ぶ
+    #   （openQuote）＝押した先の動きを二重に書かない。在庫が無い型番には出さない。
+    sticky_cta = ('' if gone else
+                  '<div class="stickypad"></div>'
+                  f'<div class="stickycta"><span class="badge">● {e(badge_txt)}</span>'
+                  '<button class="cta" type="button" onclick="openQuote()">'
+                  'お見積り・お問い合わせ</button></div>')
     sbkey_json = json.dumps(SB_KEY)
     relay_json = json.dumps(RELAY)
     art_json   = json.dumps(art)
@@ -1167,6 +1196,8 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="mfoot" id="mfoot"><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容で問い合わせる</button></div>
 <div class="sent" id="m-sent"><div style="font-weight:600;color:var(--text)">送信しました</div><div style="color:var(--muted);font-size:13px;margin-top:6px">担当より折り返しご連絡いたします。</div></div>
 </div></div>
+
+{sticky_cta}
 
 <script>
 var SB_KEY={sbkey_json};
