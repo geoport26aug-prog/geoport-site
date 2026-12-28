@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 型番ページ Phase 2 — 公開ページ自動生成（AI費用ゼロ）
-# 公開カタログ(catalog ビュー・publishable key)だけを読む。JC痕跡・ユーロ・価格は一切出さない。
+# 公開カタログ(catalog ビュー・publishable key)だけを読む。仕入元の痕跡・ユーロ・価格は一切出さない。
 # 生成物: p/<slug>.html（型番ごと）＋ sitemap.xml。在庫から消えた型番の p/*.html は削除。
 import os, hashlib, re, json, html, datetime
 import urllib.request, urllib.parse, urllib.error
@@ -143,7 +143,28 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
      879px以下では素直に2行へ戻す。※実測：880pxが境。1280pxでマスの高さ83px＝いまと同じ。 */
 .spec.split .s .s-in{margin-left:8px;font-size:11px;white-space:nowrap}
 @media(min-width:880px){.spec.split .s.one{white-space:nowrap}}
-/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。 */
+/* ★2026-12-29（S指示）：保証規定の枠付きボタンを表の下に置くとバランスが悪い。
+   保証年数のすぐ右に移す。ただし狭い画面ではマスに入らないので下へ折り返す。
+   ※実測（本物のページ 6DD1688-1AA0）：
+       1280px … 保証マス 左161/右186px ／「1年保証 保証規定を見る」= 140px → 入る
+        375px … 保証マス 左127/右114px ／ 同 140px → 入らない（101pxでもギリギリ）
+     境は J-Certified のときに実測した 880px に揃える。
+   🔴 専用クラス .wsub にする。.wlink を直接いじると、同じクラスを使っている
+      リファビッシュ品の「J-Certified規格」(.s-in) まで縦に折れてしまう。
+   🔴 折り返すときは上下に余白を足す。12/17に「小さな文字だと指で狙えない」とご指摘を受けた
+      経緯があるため、見た目を直しても押しやすさは落とさない。
+      ※実測（画面632px）：余白なし 20px ／ 余白あり 31px（いまの枠付きボタンは34px）。
+        表全体の高さは 200px → 201px でほぼ変わらない。
+   🔴 横に並ぶとき（1区分のページ・880px以上のパソコン）も .wsub に上下の padding を付ける。
+      付けないと文字の高さ 13px しか当たり判定が無く、**1区分のページのほうが押しにくい**
+      という逆転が起きる（実測で発見：1区分13px ／ 2区分31px）。 */
+.wsub{display:inline-block;padding:5px 0}
+.spec.split .wsub{display:block;margin-left:0;margin-top:2px;padding:7px 0 4px;font-size:11.5px;white-space:nowrap}
+@media(min-width:880px){.spec.split .wsub{display:inline-block;margin-left:10px;margin-top:0;padding:5px 0}}
+/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。
+   ⚠️2026-12-29 以降 .btnlink はどこからも使っていない。定義だけ残してあるのは、
+     再生成が途中で止まったページが古いHTML（枠付きボタン）のまま残った場合に、
+     枠が消えて文字だけになるのを避けるため。2行なので置いておく。 */
 .btnlink{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--accent);border-radius:7px;color:var(--accent);font-size:12.5px;text-decoration:none;background:rgba(28,95,176,.05)}
 .btnlink .ar{font-size:15px;line-height:1}
 /* 見積フォーム：数量を区分ごとに */
@@ -225,6 +246,7 @@ header{background:#0f2f5c;border-color:#123354}
 .rel a:hover{border-color:var(--accent);transform:translateY(-1px)}
 .rel .a{font-family:'Barlow',sans-serif;font-weight:600;font-size:14px;color:var(--accent);word-break:break-all;display:block}
 .rel .b{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.relnote{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.7}
 .relmore{font-size:12px;margin-top:11px}
 .relmore a{color:var(--accent)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:6px}
@@ -842,6 +864,146 @@ def related_html(g, pos, gone=False):
     return (f'<div class="sec"><h2>{_h}</h2>'
             f'<div class="rel">{"".join(cards)}</div>{more}</div>')
 
+# ★2026-12-28（S発案）：「一緒に使われることが多いもの」欄。
+#   【なぜ要るか】related_html は「型番順で前後12件」なので、CPUのページには
+#     永遠にCPUしか出ない（実測：X20CP1484 のページ＝12件すべて別のCPU）。
+#     2026年12月、本体しか載っていなかったために、お客様がお電話で付属品を
+#     足してご依頼くださる形になっていた。サイトが出していれば最初から揃っていた。
+#   【なぜこの形か】仕入データの24列に「付属品はこれ」という紐付けは無い。
+#     ただし本体と付属品は Family が同じ（X20CP1484 も X20IF1061-1 も "X20 systems"）。
+#     そこで「同じFamily・自分と違う接頭辞・説明文に付属品の語」で拾う。
+#     実測でB&R／Lenze／SINUMERIKの3系統とも必要な品が候補に出ることを確認済み。
+#   ⚠️ Family をまたぐ付属品は拾えない（例：B&RのCFカード 5CFCRD… は Family="SLC"）。
+#     そこは人の知識なので、別途ブランドごとに書く必要がある。
+ACC_N = 6
+ACCESSORY_WORDS = (
+    "POWER SUPPLY", "BUS MODULE", "SUBMODULE", "BACKPLANE", "TERMINAL",
+    "MEMORY", "CARD", "CABLE", "BATTERY", "FAN", "INTERFACE", "KEYPAD",
+    "FILTER", "CONNECTOR", "ADAPTER", "MOUNTING", "RACK", "EPROM", "REPEATER",
+)
+_PRE_RX = re.compile(r"^([0-9]*[A-Z]+[0-9]*[A-Z]*)")
+
+def art_prefix(a):
+    """型番の「種類」を表す頭。X20CP1484→X20CP ／ 6ES5470-4UA11→6ES5470 ／ E82EV551→E82EV"""
+    m = _PRE_RX.match((a or "").upper())
+    return m.group(1) if m else (a or "")[:6]
+
+def _desc_head(d):
+    """説明文の冒頭＝製品の世代。シリーズ名のあとに来る「数字を含む語」までを取る。
+      "SIMATIC S7-200, CPU 214"            → "SIMATIC S7-200"
+      "SINUMERIK 840DI/DIE (HW) PCU 50: 5" → "SINUMERIK 840DI/DIE"
+      "SINUMERIK 3, BASIC VERSION 2 EPROM" → "SINUMERIK 3"   ← 上と一致しない＝別世代
+      "SIMATIC S5 IP 241 DIGITAL POSITION" → "SIMATIC S5"
+    シリーズ名そのものに数字が入る説明（"X20 BUS MODULE" など）では空になる。
+    そのときは世代で絞らない＝B&Rのように世代の別が無い系列では、絞る必要もない。"""
+    m = re.match(r"^([A-Z]+[A-Z ]*\s+[A-Z]*[0-9][A-Z0-9/\-]*)", (d or "").upper())
+    return m.group(1).strip() if m else ""
+
+# ★世代を表す語。説明文の「どこにあっても」拾う。
+#   _desc_head（冒頭の語）だけでは、シリーズ名で始まらない説明を取りこぼす。
+#   実測で混ざっていた3件がまさにそれ：
+#     "S7-300, Terminal block…"（SIMATIC が無い）
+#     "MODULE INTERFACE REMOTE I/O S7400"（語順が違う）
+#     "SIROTEC/SINUMERIK 3 EPROM…"（SIROTEC が先頭）
+#   ⚠️ この並びは Siemens と Lenze の世代の書き方に合わせたもの。
+#      当てはまらないメーカー（B&Rなど）ではタグが空になり、世代では絞らない。
+_GEN_RX = re.compile(r"(S[57]\s?-?\s?[0-9]{3,4}|SINUMERIK\s+[0-9]+|8[0-9]{2}[A-Z]*|ET\s?200[A-Z]*)")
+
+def _gen_tags(d):
+    """"SIMATIC S7-200, CPU 214" → {"S7200"} ／ "SIROTEC/SINUMERIK 3 …" → {"SINUMERIK3"}"""
+    return {re.sub(r"[\s-]", "", m.group(1)) for m in _GEN_RX.finditer((d or "").upper())}
+
+def _family_key(name):
+    """Family 名のうち、そのシリーズを指す語。数字を含む語を優先する。
+    "Simatic S5"→S5 ／ "X20 systems"→X20 ／ "8200-series"→8200 ／ "SINUMERIK"→SINUMERIK"""
+    words = [w for w in re.split(r"[^A-Za-z0-9]+", (name or "").upper()) if w]
+    if not words:
+        return ""
+    for w in words:
+        if any(c.isdigit() for c in w):
+            return w
+    return words[0]
+
+def accessory_html(g, pos, gone=False):
+    items = g["items"]
+    if len(items) <= 1:
+        return ""
+    me = items[pos]
+    my_pre = art_prefix(me.get("article"))
+    picked = []
+    for i, r in enumerate(items):
+        if i == pos or art_prefix(r.get("article")) == my_pre:
+            continue                      # 自分と同じ種類（CPUの隣にCPU）は要らない
+        try:
+            if int(r.get("stock") or 0) <= 0:
+                continue                  # 在庫のないものを薦めない
+        except (TypeError, ValueError):
+            continue
+        d = (r.get("description") or "").upper()
+        if not any(w in d for w in ACCESSORY_WORDS):
+            continue
+        picked.append(r)
+    if not picked:
+        return ""
+    # ★世代ちがいを薦めない。説明文の冒頭（最初のカンマまで）が製品の世代を表す。
+    #   「SIMATIC S7-200, CPU 214」と「SIMATIC S7-300, Front connector」は互換性が無く、
+    #   Family はどちらも "Simatic S7" なので、ここで見分けないと誤って並ぶ。
+    my_head = _desc_head(me.get("description"))
+    if my_head:
+        # 世代が読み取れたときは、ちがう世代を「出さない」。並べ替えで後ろに回すだけでは、
+        # 候補が少ないページで結局並んでしまう。合わない部品を薦めるくらいなら件数を減らす。
+        #   例：S7-200 のCPUのページに S7-300 用のコネクタ（互換性が無い）を出さない。
+        # ⚠️ ただし「世代が書かれていない品」は弾かない。PROFIBUSのコネクタや、
+        #    "SINUMERIK HARD DISK WITH MOUNTING PLATE" のように世代の記載が無いものは
+        #    たいてい汎用品で、弾くと正しい候補まで消える（実測：840Di が 6件→0件 になった）。
+        picked = [r for r in picked
+                  if (not _desc_head(r.get("description"))) or _desc_head(r.get("description")) == my_head]
+    # ★世代の語での絞り込み（上の冒頭判定だけでは取りこぼすため、二段構えにする）
+    my_tags = _gen_tags(me.get("description"))
+    if my_tags:
+        picked = [r for r in picked
+                  if (not _gen_tags(r.get("description"))) or (_gen_tags(r.get("description")) & my_tags)]
+    if not picked:
+        return ""
+    # ★Family に異物が混ざることへの備え（仕入データの分類の揺れ）。
+    #   例：Family="Simatic S5" に 6GK1161「SIMATIC NET, CP1612 PCI CARD」が入っている。
+    #   Family 名の中の「数字を含む語」（Simatic S5→S5／X20 systems→X20／8200-series→8200）が
+    #   説明文にあるものを先に出す。除外はしない＝説明文の書き方は一定でないため。
+    fam_key = _family_key(g.get("name"))
+    def _k(r):
+        d = (r.get("description") or "").upper()
+        same_gen = 0 if (my_head and my_head in d) else 1   # 同じ世代を先に
+        same_fam = 0 if (fam_key and fam_key in d) else 1   # 同じシリーズ名を持つものを先に
+        try:    st = int(r.get("stock") or 0)
+        except (TypeError, ValueError): st = 0
+        try:    pj = int(r.get("price_jpy") or 0)
+        except (TypeError, ValueError): pj = 0
+        return (same_gen, same_fam, -st, pj)                # 次に在庫が多い順、同数なら安い順
+    picked.sort(key=_k)
+    # ★同じ種類を並べない。接頭辞ごとに1件まで（電源ばかり6件、を防ぐ）
+    chosen, seen_pre = [], set()
+    for r in picked:
+        pre = art_prefix(r.get("article"))
+        if pre in seen_pre:
+            continue
+        seen_pre.add(pre)
+        chosen.append(r)
+        if len(chosen) >= ACC_N:
+            break
+    cards = []
+    for r in chosen:
+        cards.append(f'<a href="{r["_slug"]}.html"><span class="a">{e(r.get("article") or "")}</span>'
+                     f'<span class="b">{e(g["brand"])}</span></a>')
+    # 文言は軽く。適合の確認は「お見積り時に当社が見る」と一言だけ添える
+    #  （自動販売ではなく、見積は人が確認してから出すので、合わないものはそこで弾ける）
+    note = ('<p class="relnote">同じシリーズで組み合わせて使われる品です'
+            '（適合はお見積り時に確認いたします）。本体とまとめてご注文いただくと、'
+            '1点ずつ取り寄せるより割安です。</p>')
+    return (f'<div class="sec"><h2>一緒に使われることが多いもの</h2>'
+            f'{note}<div class="rel">{"".join(cards)}</div></div>')
+
+_WSUB = '<a class="wlink wsub" href="../guide.html#warranty">保証規定を見る</a>'
+
 def render(row, slug, g=None, pos=0, gone=False):
     art   = row.get("article") or ""
     brand = _clean_field(row.get("brand"))
@@ -879,7 +1041,9 @@ def render(row, slug, g=None, pos=0, gone=False):
     #   いまは sync.py が決めた値をページも見積書も読む＝出どころが1つ。
     wy = row.get("warranty_years")
     wy = 1 if wy in (None, "") else int(wy)
-    warr_html = f'{wy}年保証<a class="wlink" href="../guide.html#warranty">※保証規定をご確認ください</a>'
+    # ★2026-12-29（S指示）：2区分のページと文言を揃える（旧：※保証規定をご確認ください）。
+    #   1区分の表はマスが広い（パソコン295px）ので、そのまま横に並ぶ。
+    warr_html = f'{wy}年保証{_WSUB}'
     # ★2026-12-16（S承認）：2区分あるときの表。行は増やさず、品質区分と保証のマスを左右に割る。
     #   順番は 品質区分 → 保証 → 納期（S指示で納期と保証を入れ替えた）。
     #   🔴「在庫」の行は足さない。足すと左の写真が41px伸びる。在庫は品質区分のマスの中に入れる。
@@ -924,12 +1088,14 @@ def render(row, slug, g=None, pos=0, gone=False):
         spec_rows = (
             f'<tr><th>品質区分</th><td class="c1">{_kind_cell(row.get("condition"), stock)}</td>'
             f'<td class="c2">{_kind_cell(alt_cond, alt_stock)}</td></tr>'
-            f'<tr><th>保証</th><td class="c1">{wy}年保証</td><td class="c2">{awy}年保証</td></tr>'
+            f'<tr><th>保証</th>'
+            f'<td class="c1">{wy}年保証{_WSUB}</td>'
+            f'<td class="c2">{awy}年保証{_WSUB}</td></tr>'
             f'<tr><th>納期</th><td colspan="2">通常 約10〜14日でお届け</td></tr>')
-        # ★2026-12-17（S指示）：規格のリンクは品質区分のマスへ移した。ここは保証規定だけ。
-        #   小さな文字をやめ、枠付き（128×34px）にして指で押せるようにする。
-        warr_note = ('<p class="wnote"><a class="btnlink" href="../guide.html#warranty">'
-                     '保証規定を見る<span class="ar">›</span></a></p>')
+        # ★2026-12-29（S指示）：表の下の枠付きボタン（128×34px）はやめた。
+        #   保証年数のすぐ右に置いたので、ここで繰り返す必要がない。
+        #   パソコンでは表が34px短くなり、スマホでは折り返して同じ高さに収まる。
+        warr_note = ""
     else:
         spec_rows = (f'<tr><th>品質区分</th><td>{cond_html}</td></tr>'
                      f'<tr><th>納期</th><td>通常 約10〜14日でお届け</td></tr>'
@@ -1021,6 +1187,9 @@ def render(row, slug, g=None, pos=0, gone=False):
              [{"@type": "ListItem", "position": len(trail) + 1, "name": art, "item": canon}]}
     crumb_html = " ／ ".join(f'<a href="{href}">{e(nm)}</a>' for nm, _, href in trail) + f" ／ {e(art)}"
     related = related_html(g, pos, gone) if g else ""
+    # ★2026-12-28：付属品の欄は「同じシリーズの製品」の直後に続ける
+    if g:
+        related += accessory_html(g, pos, gone)
     # ★2026-09-02：日本語の説明が無いときは「製品について」の欄ごと出さない（S決定・案A）。
     #   以前は決まり文句を出していたが、Sのご指摘どおり3つとも誤りだった：
     #     ①「在庫状況は…お問い合わせください」… 在庫数は上の仕様表に出している
