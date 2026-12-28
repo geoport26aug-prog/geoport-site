@@ -14,6 +14,7 @@ PAGE   = 1000          # REST取得のページサイズ（PostgRESTの上限100
 LIST   = "list"        # 一覧（目次）ページの出力先
 LIST_PER = 150         # 一覧1ページあたりの型番数
 RELATED_N = 12         # 型番ページに出す「関連製品」の数
+INDEXNOW_LIST = "indexnow_urls.txt"   # 新しく増えたURLの置き場（Bingへ知らせる分・コミットしない）
 
 # ★2026-09-10 S指示：**社内（Sと、Claudeのブラウザ）のアクセスを計測から外す。**
 #   理由＝訪問者数の大半が自分たちだと、集客が伸びているのか分からない（台本 §0-y）。
@@ -1227,6 +1228,7 @@ class Writer:
     def __init__(self, today, old):
         self.today, self.old = today, old
         self.urls, self.changed, self.same = [], 0, 0
+        self.new_urls = []        # ★前回のsitemapに無かったURL＝Bingへ知らせる分
 
     def put(self, path, content, url, changefreq, priority, in_sitemap=True):
         try:
@@ -1246,6 +1248,17 @@ class Writer:
         #   ページ自体は残す＝索引に残ったURLが404にならない（2026-09-10 S承認）
         if in_sitemap:
             self.urls.append((url, lastmod, changefreq, priority))
+            # ★IndexNow（2026-12-28）：前回のsitemapに無かったURLだけを拾う。
+            #   🔴「中身が変わった」で拾ってはいけない。1つの型番が増減すると、同じシリーズの
+            #     全ページの「同じシリーズの製品」欄と「在庫 N 点」が書き換わるため
+            #     （related_html / render_list_group）。隣人が全員書き直される構造。
+            #     実測：2026-12-25＝変わったファイル 7,410件／本当に新しいURL **46件**
+            #           2026-12-27＝変わったファイル   404件／本当に新しいURL  **1件**
+            #     ⚠️サイトに価格は出していないので、為替では1文字も変わらない（S指摘 2026-12-28）。
+            #   在庫切れ→在庫ありに戻ったページも old に無いので、ここで自動的に拾える。
+            #   逆に在庫切れになったページは sitemap から外れる＝送らない（それでよい）。
+            if url not in self.old:
+                self.new_urls.append(url)
 
     def write_sitemap(self):
         out = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -1384,6 +1397,13 @@ def main():
     print("更新: %d / 変更なし(据え置き): %d / 削除: %d / 共通ファイル: %d / sitemap: %s"
           % (w.changed, w.same, removed, na, "更新" if sm else "変更なし"))
     print("no description_ja(fallback used): %d" % no_desc)
+
+    # ★IndexNow（2026-12-28）：新しく増えたURLを書き出すだけ。送るのはワークフロー側。
+    #   ここで送ってはいけない＝まだ push しておらず、公開に反映されていない。
+    #   0件でも空で上書きする（前回の分が残って二重送信になるのを防ぐ）。
+    with open(INDEXNOW_LIST, "w", encoding="utf-8") as f:
+        f.write("\n".join(w.new_urls))
+    print("Bingへ知らせる新しいURL: %d 件" % len(w.new_urls))
 
 if __name__ == "__main__":
     main()

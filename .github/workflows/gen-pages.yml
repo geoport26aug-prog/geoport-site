@@ -39,3 +39,11 @@ jobs:
             git commit -m "型番ページ自動更新 $(date -u +%Y-%m-%d)"
             git push
           fi
+      # ★2026-12-28 新設：新しく増えたページを Bing（IndexNow）に知らせる。
+      #   ⚠️必ず push のあとに置くこと。公開に反映される前のURLを送っても意味がない
+      #     （indexnow.py の中で 90 秒待ってから送る。新規0件の日は待たずに終わる）。
+      #   ⚠️continue-on-error＝ここが失敗してもページの公開は済んでいる。全体は赤くしない。
+      #     ただしステップには×が付くので、GitHubの実行履歴で気づける。
+      - name: 新しいページを Bing に知らせる（IndexNow）
+        continue-on-error: true
+        run: python3 indexnow.py
