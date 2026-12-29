@@ -1304,7 +1304,9 @@ def render(row, slug, g=None, pos=0, gone=False):
              '<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px">'
              '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>'
              '<circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>'
-             '見積りリスト <b id="qlrnum">0</b> 点 ・ まとめて問い合わせる →</a>')
+             # ★2026-12-29：押すとリストの画面へ移るだけで送信しない。
+             # 送信は確認画面の「この内容でまとめて問い合わせる」だけ、と文字でも揃える。
+             '見積りリスト <b id="qlrnum">0</b> 点 ・ 内容を確認する →</a>')
     sticky_cta = ('' if gone else
                   '<div class="stickypad"></div>'
                   f'<div class="stickycta">{qlrow}<span class="badge">● {e(badge_txt)}</span>'
@@ -1559,7 +1561,7 @@ def render(row, slug, g=None, pos=0, gone=False):
 </div></div>
 
 {sticky_cta}
-<div id="qltoast"><span>見積りリストに追加しました</span><a href="../quote-list.html">リストを見てまとめて問い合わせる →</a></div>
+<div id="qltoast"><span>見積りリストに追加しました</span><a href="../quote-list.html">リストの内容を確認する →</a></div>
 
 <script>
 var SB_KEY={sbkey_json};
