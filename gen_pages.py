@@ -608,7 +608,7 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
@@ -637,6 +637,10 @@ function submitQuote(){
   if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
+  /* 🔴リストに品があるときは**ここでは送らない**。足して、確認の画面へ進む（S指摘 2026-12-29）。
+     そのまま送ると、お客様は全部送ったつもりなのに1点ぶんしか届かず、
+     型番をまたいだ送料の合算も効かない（＝お客様の単価が高いまま）。 */
+  if(qlCount()>0){qlStash();addToList();location.href="../quote-list.html?confirm=1";return;}
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
   /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
@@ -671,7 +675,21 @@ function qlBadge(){var n=qlCount();
   var r=$("qlrow");if(r){r.style.display=n>0?"block":"none";var b2=$("qlrnum");if(b2)b2.textContent=n;}
   /* 帯が高くなるぶん、本文の下の余白を実測で合わせる（フッターが隠れないように） */
   var bar=document.querySelector(".stickycta"),pad=document.querySelector(".stickypad");
-  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";}
+  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";
+  qlBtnLabel();}
+/* ★2026-12-29 S指摘：リストに品がたまっているのに、別の型番ページで
+   「この内容で問い合わせる」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
+   お客様の画面は「送信しました」と出るので、全部送ったと読める。
+   → リストが空でないときは、押すとこのページの分をリストに足して、
+     見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
+function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
+  var n=qlCount();
+  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";}
+/* 入力済みのお客様情報を次の画面へ引き継ぐ（このタブを閉じるまで。端末には残さない） */
+function qlStash(){try{sessionStorage.setItem("geoport_quote_contact",JSON.stringify({
+    co:(($("f-co")||{}).value||""), name:(($("f-name")||{}).value||""),
+    mail:(($("f-mail")||{}).value||""), pref:(($("f-pref")||{}).value||""),
+    note:(($("f-note")||{}).value||"")}));}catch(e){}}
 function qlToast(){var t=$("qltoast");if(!t)return;
   /* 🔴下に貼り付く帯の高さは中身で変わる（見積りリストの行が増えると高くなる）ので、
      CSSの決め打ちでは重なる。実測して帯の上に置く。2026-12-29 に重なりを実機で確認。 */
@@ -1584,7 +1602,10 @@ def build_quote_list(relay_json, sbkey_json):
     #   バージョンのご指定は、ご注文前に確認してお伝えする流れが実際にあるので残してよい。
     #   経緯は GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
     # ⚠️この手の覚え書きは**HTMLコメントで書かない**。公開ページの中にそのまま出る。
-    body = """<p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
+    body = """<div id="qlconfirm" style="display:none;background:#fff8e6;border:1px solid #e8c56a;border-radius:9px;padding:12px 14px;margin:12px 0 4px">
+  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でまとめて問い合わせる」を押してください。</span>
+</div>
+<p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
 
 <div id="qlbody"></div>
 
@@ -1625,7 +1646,17 @@ function qlRender(){
        '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>';
   }
   h+='</table>';
-  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs();
+  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs(); qlRestore();
+}
+/* 型番ページの吹き出しで入力済みなら、そのまま入れておく（二度手間を避ける）。
+   引き継ぎはこのタブを閉じるまで（sessionStorage）。使ったら消す。 */
+function qlRestore(){
+  if(location.search.indexOf("confirm=1")>=0){var c=$("qlconfirm");if(c)c.style.display="block";}
+  var v=null;try{v=JSON.parse(sessionStorage.getItem("geoport_quote_contact")||"null");}catch(e){}
+  if(!v)return;
+  try{sessionStorage.removeItem("geoport_quote_contact");}catch(e){}
+  var put=function(id,val){var el=$(id);if(el&&val&&!el.value)el.value=val;};
+  put("f-co",v.co);put("f-name",v.name);put("f-mail",v.mail);put("f-pref",v.pref);put("f-note",v.note);
 }
 function qlQty(i,v){var a=qlLoad();var n=parseInt(v,10)||0;if(n<1)n=1;if(n>999)n=999;a[i].qty=n;qlSave(a);qlBadge();qlRender();}
 function qlDel(i){var a=qlLoad();a.splice(i,1);qlSave(a);qlBadge();qlRender();}
@@ -1646,7 +1677,7 @@ function sendList(){
                website:(($("f-web")||{}).value||"")};
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
-   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
+   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";var cc=$("qlconfirm");if(cc)cc.style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
    .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
 }
 qlRender();
