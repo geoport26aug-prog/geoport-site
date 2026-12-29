@@ -1590,7 +1590,10 @@ def build_quote_list(relay_json, sbkey_json):
     <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text" autocomplete="name"></div>
     <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email" autocomplete="email"></div>
     <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
-    <div class="field"><label>ご要望・ご質問（任意）</label><textarea id="f-note" rows="3" placeholder="ご希望の納期、バージョンのご指定などがございましたらご記入ください。"></textarea></div>
+    <!-- 🔴ここに「ご希望の納期」と書かない（S指摘 2026-12-29）。納期は仕入先の整備が
+         終わってからでないと確定せず、**こちらで決められない**ため、聞くと約束に読まれる。
+         バージョンはご注文前に確認してお伝えする流れが実際にあるので残してよい。 -->
+    <div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="3" placeholder="バージョンのご指定、ご不明な点などがございましたらご記入ください。"></textarea></div>
     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="merr" id="m-err" style="display:none"></div>
   </div>
