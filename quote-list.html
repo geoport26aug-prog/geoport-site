@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>見積りリスト｜GEOPORT</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="気になる製品をまとめて1回でお見積りをご依頼いただけます。">
+<link rel="canonical" href="https://geoport.co.jp/quote-list.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GEOPORT">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="見積りリスト｜GEOPORT">
+<meta property="og:description" content="気になる製品をまとめて1回でお見積りをご依頼いただけます。">
+<meta property="og:url" content="https://geoport.co.jp/quote-list.html">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebPage", "name": "見積りリスト"}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/p.css?v=d6065244"></head><body>
+<header><div class="bar">
+<a class="logo" href="./"><svg class="gmark" width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="#7fb0e8" stroke-width="2.3"><circle cx="18" cy="18" r="13"/><ellipse cx="18" cy="18" rx="5.6" ry="13" stroke-width="1.5"/><line x1="5.2" y1="18" x2="30.8" y2="18" stroke-width="1.5"/><line x1="7.5" y1="11.5" x2="28.5" y2="11.5" stroke-width="1.2"/><line x1="7.5" y1="24.5" x2="28.5" y2="24.5" stroke-width="1.2"/></svg>GEO<b>PORT</b></a>
+<form class="hsearch" action="./" method="get" role="search"><input type="search" name="q" placeholder="型番で検索" aria-label="型番で検索"><button type="submit" aria-label="検索"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4-4"></path></svg></button></form><span class="hnav"><a class="qlink" id="qlink" href="./quote-list.html" style="display:none"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>見積りリスト <b id="qlnum">0</b></a><a href="./guide.html"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>サービス案内</a><a href="./company.html"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>会社情報</a></span>
+</div></header>
+
+<div class="wrap">
+<div class="crumb"><span>見積りリスト</span><a class="back" href="./">← 製品カタログへ戻る</a></div>
+<h1 style="font-size:24px;margin-bottom:6px">見積りリスト</h1>
+<p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
+
+<div id="qlbody"></div>
+
+<div id="qlform" style="display:none">
+  <h2 style="font-size:17px;margin:26px 0 2px">お客様の情報</h2>
+  <div class="mbody" style="padding:0">
+    <div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text" autocomplete="organization"></div>
+    <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text" autocomplete="name"></div>
+    <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email" autocomplete="email"></div>
+    <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
+    <div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="3" placeholder="バージョンのご指定、ご不明な点などがございましたらご記入ください。"></textarea></div>
+    <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+    <div class="merr" id="m-err" style="display:none"></div>
+  </div>
+  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でまとめて問い合わせる</button></div>
+</div>
+
+<div id="qlsent" style="display:none;padding:22px 0 40px">
+  <h2 style="font-size:17px;margin:0 0 6px">送信しました</h2>
+  <p class="lead">お問い合わせをお受けしました。担当よりお見積りをお送りいたします。<br>
+  内容によっては、在庫や仕様の確認のためお時間をいただく場合がございます。</p>
+  <p style="margin-top:14px"><a class="cta" href="./">製品カタログへ戻る</a></p>
+</div>
+
+<script>var SHOTS=[];var RELAY="https://vprtbkkqqdfidzvfwhzo.supabase.co/functions/v1/quote-relay";var SB_KEY="sb_publishable_qVTKT3ZOy8RL-5k2M94fVw_iOowUGWy";</script>
+<script src="./assets/p.js?v=04c1a156"></script>
+<script>
+function qlRender(){
+  var a=qlLoad(), b=$("qlbody");
+  if(!a.length){b.innerHTML='<div class="qlempty">見積りリストはまだ空です。<br>製品ページの「お見積り・お問い合わせ」から「＋ 見積りリストに追加」を押すと、ここにたまります。</div>';
+    $("qlform").style.display="none";return;}
+  var h='<table class="qltable"><tr><th>型番</th><th class="nm">品名</th><th>品質区分</th><th>数量</th><th></th></tr>';
+  for(var i=0;i<a.length;i++){
+    h+='<tr><td class="art">'+a[i].article+'</td>'+
+       '<td class="nm">'+(a[i].name||"")+'</td>'+
+       '<td class="cd">'+a[i].condition+'</td>'+
+       '<td class="qt"><span class="qlab">数量</span><input type="number" min="1" max="999" inputmode="numeric" value="'+a[i].qty+'" onchange="qlQty('+i+',this.value)"></td>'+
+       '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>';
+  }
+  h+='</table>';
+  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs();
+}
+function qlQty(i,v){var a=qlLoad();var n=parseInt(v,10)||0;if(n<1)n=1;if(n>999)n=999;a[i].qty=n;qlSave(a);qlBadge();qlRender();}
+function qlDel(i){var a=qlLoad();a.splice(i,1);qlSave(a);qlBadge();qlRender();}
+function sendList(){
+  var a=qlLoad(), err=$("m-err");
+  var co=($("f-co")||{}).value;co=co?co.trim():"";
+  var nm=($("f-name")||{}).value;nm=nm?nm.trim():"";
+  var ml=($("f-mail")||{}).value;ml=ml?ml.trim():"";
+  var nt=($("f-note")||{}).value;nt=nt?nt.trim():"";
+  var pf=($("f-pref")||{}).value;pf=pf?pf.trim():"";
+  if(!a.length){return;}
+  if(!co||!nm||!ml||!pf){err.textContent="会社名・ご担当者名・メールアドレス・お届け先の都道府県は必須です。";err.style.display="block";return;}
+  if(ml.indexOf("@")<0){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";return;}
+  err.style.display="none";
+  var b=$("m-sub");b.disabled=true;b.textContent="送信しています…";
+  var items=a.map(function(x){return {article:x.article,qty:String(x.qty),condition:x.condition};});
+  var payload={items:items,company:co,person:nm,email:ml,note:nt,pref:pf,
+               website:(($("f-web")||{}).value||"")};
+  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+   .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
+   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
+   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
+}
+qlRender();
+</script>
+</div>
+
+<footer>GEOPORT株式会社 — FA機器 / 登録番号 T1290001098731<br>
+掲載中の在庫品を短納期でお届けします。価格・お見積りはお問い合わせください。<br>
+<a href="./list/">メーカー・シリーズ一覧</a> ｜ <a href="./guide.html">サービス案内・保証規定</a> ｜ <a href="./contact/">お問い合わせ</a> ｜ <a href="./company.html">会社情報</a></footer>
+<!-- Cloudflare Web Analytics（社内アクセスは除外・2026-09-10）--><script>(function(){try{var p=new URLSearchParams(location.search);if(p.has("noanalytics")){localStorage.setItem("gp_noan","1");}else if(p.has("analytics")){localStorage.removeItem("gp_noan");}if(localStorage.getItem("gp_noan"))return;}catch(e){}var s=document.createElement("script");s.defer=true;s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "1f55d2e30afe4d8a806863540932191d"}');document.head.appendChild(s);})();</script><!-- End Cloudflare Web Analytics -->
+</body></html>
