@@ -575,15 +575,15 @@ function submitQuote(){
   if(err)err.style.display="none";
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
-  /* ★区分ごとに1件ずつ、順番に送る（受付が1回に1品目しか受け取らないため）。 */
-  var send1=function(pair){
-    var payload={article:ART,qty:String(pair[0]),condition:pair[1],company:co,person:name,email:mail,note:note,pref:pref,website:web};
-    return fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
-      .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");});
-  };
-  var chain=Promise.resolve();
-  pairs.forEach(function(pr){chain=chain.then(function(){return send1(pr);});});
-  chain.then(function(){
+  /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
+     区分をまたいでも見積書は1枚になり、国際送料の合算も効く。
+     article/qty/condition も一緒に送るのは、受付が古い版のまま動いていたときの保険。 */
+  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1]};});
+  var payload={items:items,article:ART,qty:String(pairs[0][0]),condition:pairs[0][1],
+               company:co,person:name,email:mail,note:note,pref:pref,website:web};
+  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
+  .then(function(){
     var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
   }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
 }
@@ -1069,9 +1069,8 @@ def render(row, slug, g=None, pos=0, gone=False):
     #     それにともない、ここにあった注記（「区分をまたぐ場合は見積書が区分ごとに
     #     分かれます」）はSの指示で削除した。各欄に区分名・保証年数・在庫数が
     #     書いてあるので、注記が無くても意味は通る。
-    #   🔴ただし**送り方はまだ区分ごとに1件ずつのまま**（下の submitQuote を参照）。
-    #     受付が型番1点・数量1つ・区分1つしか受け取らないため、依頼は2件になる。
-    #     直すのは受付のほう。経緯と段取りは GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
+    #   ★2026-12-29：受付が items[] を受け取れるようになったので、**両方の区分を1回で送る**。
+    #     依頼は1件・見積書も1枚になる。経緯は GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
     if split:
         awy_q = 2 if alt_wy in (None, "") else int(alt_wy)
         qty_field = (
