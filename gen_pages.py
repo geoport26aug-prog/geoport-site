@@ -261,7 +261,69 @@ header{background:#0f2f5c;border-color:#123354}
 .pager a,.pager span{display:inline-block;padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel);text-decoration:none;color:var(--accent)}
 .pager .cur{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 .pager .gap{border:none;background:none;color:var(--muted);padding:7px 2px}
-.lead{color:#33475c;margin-bottom:6px}"""
+.lead{color:#33475c;margin-bottom:6px}
+/* ===== 見積りリスト ★2026-12-29（S承認・試作を見て決定） ===== */
+/* ヘッダーだけは濃紺なので薄い文字でよい（.hnav a が color:#dbe7f5） */
+.hnav a.qlink{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:5px 11px}
+.hnav a.qlink b{color:#ffffff;font-size:13px}
+/* 2つのボタンは縦に並べる（スマホで横に並べると文字が潰れるため） */
+.mfoot.two .mbtn+.mbtn{margin-top:9px}
+.mbtn.sub{background:transparent;color:var(--accent);border:1.5px solid var(--accent);font-weight:600}
+.mbtn.sub:hover{background:rgba(127,176,232,.12)}
+#qltoast{position:fixed;left:50%;transform:translateX(-50%);bottom:-80px;z-index:60;
+  background:#13243a;border:1px solid var(--border);border-radius:10px;padding:12px 18px;
+  color:#e8eef6;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:bottom .25s;
+  display:flex;align-items:center;gap:14px;white-space:nowrap}
+#qltoast.show{bottom:var(--qlup,24px)}
+#qltoast a{color:var(--accent);font-weight:600}
+/* 🔴狭い画面では1行に収まらない。nowrap のままだと左右が画面の外に出る
+   （2026-12-29、375px で実測して気づいた） */
+@media(max-width:760px){#qltoast{font-size:13px;padding:10px 14px;gap:4px 12px;
+  left:12px;right:12px;transform:none;white-space:normal;word-break:keep-all;
+  flex-wrap:wrap;justify-content:center;text-align:center}}
+/* 🔴スマホでは .hnav が非表示＝ヘッダーの入口が消える。下の帯の中に1行入れる
+   （2026-12-29 の試作で375px実測。ここに気づかないとスマホのお客様に入口が無い） */
+/* 🔴この帯は白地（.stickycta は var(--panel)＝#ffffff）。濃い文字にすること。
+      2026-12-29、ここを薄い色で書いて実機で読めなかった。 */
+.qlrow{display:none;flex-basis:100%;background:rgba(28,95,176,.07);
+  border:1px solid rgba(28,95,176,.33);border-radius:7px;padding:9px 10px;
+  color:var(--accent);font-size:13.5px;font-weight:600;text-decoration:none;text-align:center}
+.qlrow b{color:var(--text);font-size:15px;padding:0 2px}
+@media(max-width:700px){.stickycta{flex-wrap:wrap}}
+/* 見積りリストのページ */
+.qltable{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}
+.qltable th{background:var(--panel);color:var(--muted);font-weight:600;font-size:12.5px;
+  text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+.qltable td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.qltable td.art{font-family:Barlow,sans-serif;font-weight:600;font-size:15px;white-space:nowrap}
+.qltable td.nm{color:var(--muted);font-size:13px;line-height:1.5}
+.qltable td.cd{white-space:nowrap}
+.qltable td.qt{width:92px}
+.qltable td.dl{width:56px;white-space:nowrap}
+/* 🔴color を濃い色にすること。白地（var(--panel)＝#ffffff）なので薄いと数字が消える */
+.qltable input[type=number]{width:72px;font-size:16px;padding:7px 8px;text-align:center;
+  background:#fff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit}
+.qldel{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;
+  text-decoration:underline;font-family:inherit;padding:4px;white-space:nowrap}
+.qldel:hover{color:#e8795f}
+.qlempty{color:var(--muted);padding:26px 0;text-align:center}
+.qlab{display:none}
+/* 🔴狭い画面では表をやめて縦積みの札にする。型番が18文字あるので横並びは必ず溢れる
+   （375pxで実測し、「削除」が画面の外に出た） */
+@media(max-width:560px){
+  .qltable,.qltable tbody,.qltable tr{display:block;width:100%}
+  .qltable tr:first-child{display:none}
+  .qltable tr{border-bottom:1px solid var(--border);padding:12px 0}
+  .qltable tr::after{content:"";display:block;clear:both}
+  .qltable td{display:inline-block;border:none;padding:1px 0}
+  .qltable td.art{display:block;font-size:15.5px;white-space:normal}
+  .qltable td.nm{display:block;font-size:12.5px;margin-bottom:7px}
+  .qltable td.cd{padding-top:7px}
+  .qltable td.qt{float:right;margin-left:12px;width:auto}
+  .qltable td.dl{float:right;padding-top:8px;width:auto}
+  .qlab{display:inline;color:var(--muted);font-size:12.5px;margin-right:7px}
+  .qltable input[type=number]{width:62px;padding:6px 6px}
+}"""
 
 def fetch_catalog():
     # description_ja がまだ公開ビューに無い場合(view更新前)は、その列を外して取得する
@@ -482,6 +544,8 @@ def chunk(items, per=LIST_PER):
 
 ICON_GUIDE = ('<svg width="14" height="14" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/>'
               '<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>')
+# ★2026-12-29：見積りリストの目印（かご）
+ICON_CART = ('<svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>')
 ICON_COMPANY = ('<svg width="14" height="14" viewBox="0 0 24 24"><path d="M3 21h18"/>'
                 '<path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>')
 
@@ -587,7 +651,51 @@ function submitQuote(){
     var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
   }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
 }
-(function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();"""
+(function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();
+/* ===== 見積りリスト ★2026-12-29（S承認）=========================
+   【なにをするもの】複数の型番をためて、1回でまとめて問い合わせられるようにする。
+     受付（quote-relay）が items[] を受け取れるようになったので作れた（同日）。
+     まとめると**国際送料が型番をまたいで合算される**＝お客様の単価が下がることがある。
+   【どこに置くか】お客様のブラウザの中（localStorage）。S決定。
+     当社のサーバーには、最後に「まとめて問い合わせる」を押したときだけ届く。
+   🔴**値段は入れない**（サイトに販売価格を出さない約束）。型番・品名・区分・数量だけ。 */
+var QLKEY="geoport_quote_list_v1", QLDAYS=30;
+function qlLoad(){try{var o=JSON.parse(localStorage.getItem(QLKEY)||"null");
+  if(!o||!o.items||!o.at||(Date.now()-o.at)>QLDAYS*864e5)return [];
+  return o.items;}catch(e){return [];}}
+function qlSave(a){try{localStorage.setItem(QLKEY,JSON.stringify({at:Date.now(),items:a}));}catch(e){}}
+function qlCount(){var a=qlLoad(),n=0;for(var i=0;i<a.length;i++)n+=parseInt(a[i].qty,10)||0;return n;}
+function qlBadge(){var n=qlCount();
+  var el=$("qlink");if(el){el.style.display=n>0?"":"none";var b=$("qlnum");if(b)b.textContent=n;}
+  /* 🔴スマホはヘッダーの案内（.hnav）が非表示なので、下の帯の中にも入口を出す */
+  var r=$("qlrow");if(r){r.style.display=n>0?"block":"none";var b2=$("qlrnum");if(b2)b2.textContent=n;}
+  /* 帯が高くなるぶん、本文の下の余白を実測で合わせる（フッターが隠れないように） */
+  var bar=document.querySelector(".stickycta"),pad=document.querySelector(".stickypad");
+  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";}
+function qlToast(){var t=$("qltoast");if(!t)return;
+  /* 🔴下に貼り付く帯の高さは中身で変わる（見積りリストの行が増えると高くなる）ので、
+     CSSの決め打ちでは重なる。実測して帯の上に置く。2026-12-29 に重なりを実機で確認。 */
+  var bar=document.querySelector(".stickycta");
+  var up=(bar&&getComputedStyle(bar).display!=="none")?(bar.offsetHeight+14):24;
+  t.style.setProperty("--qlup", up+"px");
+  t.classList.add("show");
+  clearTimeout(window._qlt);window._qlt=setTimeout(function(){t.classList.remove("show");},4000);}
+/* 型番ページの数量欄から、見積りリストへ入れる（数量の読み取りは submitQuote と同じ qtyPairs） */
+function addToList(){
+  var pairs=(typeof qtyPairs==="function")?qtyPairs():[];
+  var err=$("m-err");
+  if(!pairs.length){if(err){err.textContent="数量に 1 以上をご入力ください。";err.style.display="block";}return;}
+  if(err)err.style.display="none";
+  var a=qlLoad();
+  for(var i=0;i<pairs.length;i++){
+    var q=pairs[i][0], c=pairs[i][1], hit=null;
+    for(var j=0;j<a.length;j++)if(a[j].article===ART&&a[j].condition===c)hit=a[j];
+    if(hit)hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
+    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q});
+  }
+  qlSave(a);qlBadge();closeQuote();qlToast();
+}
+(function(){if(document.readyState!=="loading")qlBadge();else document.addEventListener("DOMContentLoaded",qlBadge);})();"""
 CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
 PJS_V = hashlib.md5(PJS.encode()).hexdigest()[:8]
 
@@ -613,7 +721,11 @@ def hnav(updir):
               f'<input type="search" name="q" placeholder="型番で検索" aria-label="型番で検索">'
               f'<button type="submit" aria-label="検索"><svg width="18" height="18" viewBox="0 0 24 24">'
               f'<circle cx="11" cy="11" r="7"></circle><path d="m21 21-4-4"></path></svg></button></form>')
+    # ★2026-12-29：見積りリストの入口。中身が空のときは出さない（JSが出し入れする）。
+    #   🔴.hnav はスマホでは非表示なので、型番ページでは下の帯の中にも入口を置く（qlrow）。
     return (search + f'<span class="hnav">'
+            f'<a class="qlink" id="qlink" href="{updir}quote-list.html" style="display:none">'
+            f'{ICON_CART}見積りリスト <b id="qlnum">0</b></a>'
             f'<a href="{updir}guide.html">{ICON_GUIDE}サービス案内</a>'
             f'<a href="{updir}company.html">{ICON_COMPANY}会社情報</a></span>')
 
@@ -1120,11 +1232,21 @@ def render(row, slug, g=None, pos=0, gone=False):
                      'onclick="openQuote()">お見積り・お問い合わせ</button></td></tr>')
     # ★2026-12-27（S指示・B案）：スマホで下に貼り付ける帯。表のボタンと**同じ関数**を呼ぶ
     #   （openQuote）＝押した先の動きを二重に書かない。在庫が無い型番には出さない。
+    # ★2026-12-29：帯の中に見積りリストの1行を入れる（空のときはJSが隠す）。
+    #   🔴ヘッダーの .hnav はスマホで非表示なので、ここが**スマホで唯一の入口**になる。
+    qlrow = ('<a class="qlrow" id="qlrow" href="../quote-list.html">'
+             '<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px">'
+             '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>'
+             '<circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>'
+             '見積りリスト <b id="qlrnum">0</b> 点 ・ まとめて問い合わせる →</a>')
     sticky_cta = ('' if gone else
                   '<div class="stickypad"></div>'
-                  f'<div class="stickycta"><span class="badge">● {e(badge_txt)}</span>'
+                  f'<div class="stickycta">{qlrow}<span class="badge">● {e(badge_txt)}</span>'
                   '<button class="cta" type="button" onclick="openQuote()">'
                   'お見積り・お問い合わせ</button></div>')
+    # ★2026-12-29：見積りリストに出す品名。カタログの取得列に短い説明が無いので、
+    #   メーカーとシリーズを使う（型番が主役なので、見分けがつけば足りる）。
+    pname_json = json.dumps(" ".join(x for x in (brand, fam) if x), ensure_ascii=False)
     sbkey_json = json.dumps(SB_KEY)
     relay_json = json.dumps(RELAY)
     art_json   = json.dumps(art)
@@ -1366,16 +1488,18 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="2"></textarea></div>
 <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
 <div class="merr" id="m-err"></div></div>
-<div class="mfoot" id="mfoot"><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容で問い合わせる</button></div>
+<div class="mfoot two" id="mfoot"><button class="mbtn sub" type="button" onclick="addToList()">＋ 見積りリストに追加</button><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容で問い合わせる</button></div>
 <div class="sent" id="m-sent"><div style="font-weight:600;color:var(--text)">送信しました</div><div style="color:var(--muted);font-size:13px;margin-top:6px">担当より折り返しご連絡いたします。</div></div>
 </div></div>
 
 {sticky_cta}
+<div id="qltoast"><span>見積りリストに追加しました</span><a href="../quote-list.html">リストを見てまとめて問い合わせる →</a></div>
 
 <script>
 var SB_KEY={sbkey_json};
 var RELAY={relay_json};
 var ART={art_json};
+var PNAME={pname_json};
 var COND={cond_json};
 var COND2={cond2_json};
 var SHOTS={shots_json};
@@ -1449,6 +1573,93 @@ class Writer:
         with open("sitemap.xml", "w", encoding="utf-8") as f:
             f.write(body)
         return True
+
+def build_quote_list(relay_json, sbkey_json):
+    """見積りリストのページ（/quote-list.html）★2026-12-29 S承認。
+       中身はお客様のブラウザ（localStorage）にあり、このページはそれを並べて見せるだけ。
+       🔴値段は扱わない（サイトに販売価格を出さない約束）。型番・品名・区分・数量のみ。
+       検索には載せない（noindex・sitemapにも入れない）＝お客様ごとの一時的な画面のため。"""
+    body = """<p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
+
+<div id="qlbody"></div>
+
+<div id="qlform" style="display:none">
+  <h2 style="font-size:17px;margin:26px 0 2px">お客様の情報</h2>
+  <div class="mbody" style="padding:0">
+    <div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text" autocomplete="organization"></div>
+    <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text" autocomplete="name"></div>
+    <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email" autocomplete="email"></div>
+    <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
+    <div class="field"><label>ご要望・ご質問（任意）</label><textarea id="f-note" rows="3" placeholder="ご希望の納期、バージョンのご指定などがございましたらご記入ください。"></textarea></div>
+    <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
+    <div class="merr" id="m-err" style="display:none"></div>
+  </div>
+  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でまとめて問い合わせる</button></div>
+</div>
+
+<div id="qlsent" style="display:none;padding:22px 0 40px">
+  <h2 style="font-size:17px;margin:0 0 6px">送信しました</h2>
+  <p class="lead">お問い合わせをお受けしました。担当よりお見積りをお送りいたします。<br>
+  内容によっては、在庫や仕様の確認のためお時間をいただく場合がございます。</p>
+  <p style="margin-top:14px"><a class="cta" href="./">製品カタログへ戻る</a></p>
+</div>
+
+<script>var SHOTS=[];var RELAY=__RELAY__;var SB_KEY=__SBKEY__;</script>
+<script src="./assets/p.js?v=__PJSV__"></script>
+<script>
+function qlRender(){
+  var a=qlLoad(), b=$("qlbody");
+  if(!a.length){b.innerHTML='<div class="qlempty">見積りリストはまだ空です。<br>製品ページの「お見積り・お問い合わせ」から「＋ 見積りリストに追加」を押すと、ここにたまります。</div>';
+    $("qlform").style.display="none";return;}
+  var h='<table class="qltable"><tr><th>型番</th><th class="nm">品名</th><th>品質区分</th><th>数量</th><th></th></tr>';
+  for(var i=0;i<a.length;i++){
+    h+='<tr><td class="art">'+a[i].article+'</td>'+
+       '<td class="nm">'+(a[i].name||"")+'</td>'+
+       '<td class="cd">'+a[i].condition+'</td>'+
+       '<td class="qt"><span class="qlab">数量</span><input type="number" min="1" max="999" inputmode="numeric" value="'+a[i].qty+'" onchange="qlQty('+i+',this.value)"></td>'+
+       '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>';
+  }
+  h+='</table>';
+  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs();
+}
+function qlQty(i,v){var a=qlLoad();var n=parseInt(v,10)||0;if(n<1)n=1;if(n>999)n=999;a[i].qty=n;qlSave(a);qlBadge();qlRender();}
+function qlDel(i){var a=qlLoad();a.splice(i,1);qlSave(a);qlBadge();qlRender();}
+function sendList(){
+  var a=qlLoad(), err=$("m-err");
+  var co=($("f-co")||{}).value;co=co?co.trim():"";
+  var nm=($("f-name")||{}).value;nm=nm?nm.trim():"";
+  var ml=($("f-mail")||{}).value;ml=ml?ml.trim():"";
+  var nt=($("f-note")||{}).value;nt=nt?nt.trim():"";
+  var pf=($("f-pref")||{}).value;pf=pf?pf.trim():"";
+  if(!a.length){return;}
+  if(!co||!nm||!ml||!pf){err.textContent="会社名・ご担当者名・メールアドレス・お届け先の都道府県は必須です。";err.style.display="block";return;}
+  if(ml.indexOf("@")<0){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";return;}
+  err.style.display="none";
+  var b=$("m-sub");b.disabled=true;b.textContent="送信しています…";
+  var items=a.map(function(x){return {article:x.article,qty:String(x.qty),condition:x.condition};});
+  var payload={items:items,company:co,person:nm,email:ml,note:nt,pref:pf,
+               website:(($("f-web")||{}).value||"")};
+  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+   .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
+   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
+   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
+}
+qlRender();
+</script>"""
+    body = (body.replace("__RELAY__", relay_json).replace("__SBKEY__", sbkey_json)
+                .replace("__PJSV__", PJS_V))
+    html = _shell(
+        title="見積りリスト｜GEOPORT",
+        metad="気になる製品をまとめて1回でお見積りをご依頼いただけます。",
+        canon=f"{SITE}/quote-list.html",
+        h1="見積りリスト",
+        crumb_html="見積りリスト",
+        body=body,
+        jsonld={"@context": "https://schema.org", "@type": "WebPage", "name": "見積りリスト"},
+        updir="./")
+    # 検索には載せない（お客様ごとの一時的な画面）
+    html = html.replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"', 1)
+    return html
 
 def main():
     today = os.environ.get("LASTMOD") or datetime.date.today().isoformat()
@@ -1526,6 +1737,11 @@ def main():
                   render(row, row["_slug"], g, 0, gone=True),
                   f"{SITE}/{OUT}/{row['_slug']}.html", "monthly", "0.3", in_sitemap=False)
         print("在庫切れの型番ページ: %d 件（残す・サイトマップには載せない）" % len(gone_slugs))
+
+    # ★2026-12-29：見積りリストのページ（S承認）。サイトマップには載せない（noindex）。
+    w.put("quote-list.html",
+          build_quote_list(json.dumps(RELAY), json.dumps(SB_KEY)),
+          f"{SITE}/quote-list.html", "monthly", "0.3", in_sitemap=False)
 
     # ④ 一覧（目次）ページ
     w.put(os.path.join(LIST, "index.html"), render_list_top(brands),
