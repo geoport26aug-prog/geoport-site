@@ -77,19 +77,28 @@ function submitQuote(){
   var note=($("f-note")||{}).value;note=note?note.trim():"";
   var pref=($("f-pref")||{}).value;pref=pref?pref.trim():"";
   var err=$("m-err");
-  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
+  /* 🔴2026-12-29（S指摘）：**リストに品があるときは、ここで送らない**ので連絡先は要らない。
+     欄じたいを隠しているため、必須チェックも外す（隠した欄を必須にすると、
+     お客様には理由の分からないエラーが出て、どこを直せばよいか分からなくなる）。
+     数量だけは、この画面でしか決められないので必ず見る。 */
+  if(qlCount()>0){
+    if(!pairs.length){if(err){err.textContent=$("f-qty2")?"どちらかの品質区分に 1 以上をご入力ください。":"数量に 1 以上をご入力ください。";err.style.display="block";}return;}
+    if(err)err.style.display="none";
+    qlStash();addToList();location.href="../quote-list.html?confirm=1";return;
+  }
+  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・お届け先の都道府県・数量をご入力ください。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
-  /* 🔴リストに品があるときは**ここでは送らない**。足して、確認の画面へ進む（S指摘 2026-12-29）。
-     そのまま送ると、お客様は全部送ったつもりなのに1点ぶんしか届かず、
-     型番をまたいだ送料の合算も効かない（＝お客様の単価が高いまま）。 */
-  if(qlCount()>0){qlStash();addToList();location.href="../quote-list.html?confirm=1";return;}
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
   /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
      区分をまたいでも見積書は1枚になり、国際送料の合算も効く。
      article/qty/condition も一緒に送るのは、受付が古い版のまま動いていたときの保険。 */
-  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1]};});
+  /* ★2026-12-29：1点だけのときも、**その品のご要望としても**送る。
+     全体の備考(note)にも同じ文が入るのは、見積の返信文が note を見て一文を足す作りのため。
+     品ごとだけにすると、お客様が書いたのに返信で一切触れない見積が出てしまう。
+     🔴ここが**リストが空のときの経路**。リストに品があるときは上で確認画面へ抜けている。 */
+  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1],note:note};});
   var payload={items:items,article:ART,qty:String(pairs[0][0]),condition:pairs[0][1],
                company:co,person:name,email:mail,note:note,pref:pref,website:web};
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
@@ -127,7 +136,15 @@ function qlBadge(){var n=qlCount();
      見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
 function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
   var n=qlCount();
-  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";}
+  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";
+  /* ★2026-12-29（S指摘）：**リストに品があるときは連絡先を出さない。**
+     この場合このボタンは送信せず確認画面へ進むだけなので、ここで書かせても
+     確認画面でもう一度書くことになる（＝1回ぶん余計に書かせていた）。
+     記入不可（灰色の欄）にすると赤い必須印が残って壊れて見えるので、欄ごと隠す。 */
+  var c=$("m-contact"), l=$("m-later"), nl=$("m-notelab");
+  if(c)c.style.display=n>0?"none":"";
+  if(l)l.style.display=n>0?"block":"none";
+  if(nl)nl.textContent=n>0?"この品へのご要望・備考（任意）":"ご要望・備考（任意）";}
 /* 入力済みのお客様情報を次の画面へ引き継ぐ（このタブを閉じるまで。端末には残さない） */
 function qlStash(){try{sessionStorage.setItem("geoport_quote_contact",JSON.stringify({
     co:(($("f-co")||{}).value||""), name:(($("f-name")||{}).value||""),
@@ -144,6 +161,7 @@ function qlToast(){var t=$("qltoast");if(!t)return;
 /* 型番ページの数量欄から、見積りリストへ入れる（数量の読み取りは submitQuote と同じ qtyPairs） */
 function addToList(){
   var pairs=(typeof qtyPairs==="function")?qtyPairs():[];
+  var nt=(($("f-note")||{}).value||"").trim();
   var err=$("m-err");
   if(!pairs.length){if(err){err.textContent="数量に 1 以上をご入力ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
@@ -151,9 +169,17 @@ function addToList(){
   for(var i=0;i<pairs.length;i++){
     var q=pairs[i][0], c=pairs[i][1], hit=null;
     for(var j=0;j<a.length;j++)if(a[j].article===ART&&a[j].condition===c)hit=a[j];
-    if(hit)hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
-    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q});
+    /* ★2026-12-29：**この品へのご要望も一緒に持たせる。**
+       これまでは型番・品名・区分・数量の4つだけで、備考はここで捨てられていた。
+       エラーも出ないので、お客様は伝えたつもりのまま当社には届かなかった（S指摘）。 */
+    if(hit){hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
+            if(nt&&hit.note!==nt)hit.note=hit.note?(hit.note+"\n"+nt):nt;}
+    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q,note:nt});
   }
+  /* 入力済みのお客様情報も預けておく（確認画面で前もって埋まる）。
+     🔴これまで qlStash は「まとめて問い合わせる」でしか呼ばれず、
+       1点目で連絡先を書いてから「リストに追加」を押すと、書いた内容が消えていた。 */
+  qlStash();
   qlSave(a);qlBadge();closeQuote();qlToast();
 }
 (function(){if(document.readyState!=="loading")qlBadge();else document.addEventListener("DOMContentLoaded",qlBadge);})();

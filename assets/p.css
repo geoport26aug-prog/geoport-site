@@ -258,6 +258,12 @@ header{background:#0f2f5c;border-color:#123354}
 .qltable td.cd{white-space:nowrap}
 .qltable td.qt{width:92px}
 .qltable td.dl{width:56px;white-space:nowrap}
+/* ★2026-12-29：品ごとのご要望の行。色は必ず変数から取る（サイトは白地・直書きすると白に白）。 */
+.qltable tr.qlnr td.nt{padding:0 10px 11px;border-bottom:1px solid var(--border)}
+.qltable tr.qlnr textarea{width:100%;box-sizing:border-box;font-size:16px;line-height:1.5;
+  padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--panel);
+  color:var(--text);font-family:inherit;resize:vertical;min-height:58px;overflow:hidden}
+.qltable tr.qlnr textarea::placeholder{color:var(--muted);font-size:12.5px}
 /* 🔴color を濃い色にすること。白地（var(--panel)＝#ffffff）なので薄いと数字が消える */
 .qltable input[type=number]{width:72px;font-size:16px;padding:7px 8px;text-align:center;
   background:#fff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit}
@@ -279,6 +285,10 @@ header{background:#0f2f5c;border-color:#123354}
   .qltable td.cd{padding-top:7px}
   .qltable td.qt{float:right;margin-left:12px;width:auto}
   .qltable td.dl{float:right;padding-top:8px;width:auto}
+  /* 🔴縦積みのときは tr が block になるので、ご要望の行も幅いっぱいに戻す。
+     ここを書かないと、上の float に巻き込まれて潰れる。 */
+  .qltable tr.qlnr{border-bottom:1px solid var(--border);padding:0 0 12px}
+  .qltable tr.qlnr td.nt{display:block;width:100%;padding:0;border:none}
   .qlab{display:inline;color:var(--muted);font-size:12.5px;margin-right:7px}
   .qltable input[type=number]{width:62px;padding:6px 6px}
 }
