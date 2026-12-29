@@ -575,8 +575,7 @@ function submitQuote(){
   if(err)err.style.display="none";
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
-  /* ★区分ごとに1件ずつ、順番に送る（まとめて送らない）。
-     保証年数が違う品は1枚の見積書に書けないため、台帳でも別々の依頼にする。 */
+  /* ★区分ごとに1件ずつ、順番に送る（受付が1回に1品目しか受け取らないため）。 */
   var send1=function(pair){
     var payload={article:ART,qty:String(pair[0]),condition:pair[1],company:co,person:name,email:mail,note:note,pref:pref,website:web};
     return fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
@@ -1066,8 +1065,13 @@ def render(row, slug, g=None, pos=0, gone=False):
     warr_note = ""
     split_cls = " split" if split else ""
     # ★2026-12-16（S承認）：ボタンは1つのまま。押したあとの数量欄を区分ごとに分ける。
-    #   🔴区分をまたぐご依頼は**保証年数が違うので1枚の見積書に書けない**。
-    #     ページが区分ごとに1回ずつ受付へ送り、見積も別々に作る（文面でもその旨を伝える）。
+    #   ⚠️2026-12-29 に見積書は「区分が混ざっても1枚」に変わった（quote-engine）。
+    #     それにともない、ここにあった注記（「区分をまたぐ場合は見積書が区分ごとに
+    #     分かれます」）はSの指示で削除した。各欄に区分名・保証年数・在庫数が
+    #     書いてあるので、注記が無くても意味は通る。
+    #   🔴ただし**送り方はまだ区分ごとに1件ずつのまま**（下の submitQuote を参照）。
+    #     受付が型番1点・数量1つ・区分1つしか受け取らないため、依頼は2件になる。
+    #     直すのは受付のほう。経緯と段取りは GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
     if split:
         awy_q = 2 if alt_wy in (None, "") else int(alt_wy)
         qty_field = (
