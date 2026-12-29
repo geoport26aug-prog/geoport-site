@@ -618,7 +618,7 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容でお見積りを依頼する";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
@@ -672,7 +672,7 @@ function submitQuote(){
     .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
   .then(function(){
     var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
-  }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
+  }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容でお見積りを依頼する";}});
 }
 (function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();
 /* ===== 見積りリスト ★2026-12-29（S承認）=========================
@@ -697,19 +697,27 @@ function qlBadge(){var n=qlCount();
   if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";
   qlBtnLabel();}
 /* ★2026-12-29 S指摘：リストに品がたまっているのに、別の型番ページで
-   「この内容で問い合わせる」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
+   「この内容でお見積りを依頼する」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
    お客様の画面は「送信しました」と出るので、全部送ったと読める。
    → リストが空でないときは、押すとこのページの分をリストに足して、
      見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
 function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
+  /* 🔴2026-12-29（S指摘）：**型番ページのモーダルのボタンだけを塗る。**
+     確認画面（quote-list.html）にも同じ id="m-sub" のボタンがあり、そちらは
+     押すと実際に送信する。qlBadge() はどのページでも走るので、守りを置かないと
+     **送信ボタンの文字が「内容を確認する」に化ける**。
+     実際にそうなっていた（公開中の画面で確認）。押せば送信するのに、
+     文字は確認するとしか言っておらず、意味が反対になっていた。
+     見分けは覆い（#ov）の中にあるかどうか。確認画面に #ov は無い。 */
+  var ov=$("ov"); if(!ov||!ov.contains(b))return;
   var n=qlCount();
   /* ★2026-12-29（S指摘）：**押しても送信しない**ので「問い合わせる」と書かない。
      この品をリストに加えて、確認画面へ進むだけ。実際に送るのは確認画面の
-     「この内容でまとめて問い合わせる」。先日「送ったつもりで1点だけ送られる」事故を
+     「この内容でお見積りを依頼する」。先日「送ったつもりで1点だけ送られる」事故を
      直したばかりなので、送信と確認は文字でもはっきり分ける。
      （旧：「見積りリストの N 点とまとめて問い合わせる」＝何とまとめるのか文に無く、
        しかも送信しないのに送信する言い方だった） */
-  b.textContent=n>0?"この品を加えて内容を確認する":"この内容で問い合わせる";
+  b.textContent=n>0?"この品を加えて内容を確認する":"この内容でお見積りを依頼する";
   /* ★2026-12-29（S指摘）：**リストに品があるときは連絡先を出さない。**
      この場合このボタンは送信せず確認画面へ進むだけなので、ここで書かせても
      確認画面でもう一度書くことになる（＝1回ぶん余計に書かせていた）。
@@ -1305,7 +1313,7 @@ def render(row, slug, g=None, pos=0, gone=False):
              '<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>'
              '<circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>'
              # ★2026-12-29：押すとリストの画面へ移るだけで送信しない。
-             # 送信は確認画面の「この内容でまとめて問い合わせる」だけ、と文字でも揃える。
+             # 送信は確認画面の「この内容でお見積りを依頼する」だけ、と文字でも揃える。
              '見積りリスト <b id="qlrnum">0</b> 点 ・ 内容を確認する →</a>')
     sticky_cta = ('' if gone else
                   '<div class="stickypad"></div>'
@@ -1556,7 +1564,7 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="field"><label id="m-notelab">ご要望・備考（任意）</label><textarea id="f-note" rows="2"></textarea></div>
 <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
 <div class="merr" id="m-err"></div></div>
-<div class="mfoot two" id="mfoot"><button class="mbtn sub" type="button" onclick="addToList()">＋ 見積りリストに追加</button><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容で問い合わせる</button></div>
+<div class="mfoot two" id="mfoot"><button class="mbtn sub" type="button" onclick="addToList()">＋ 見積りリストに追加</button><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容でお見積りを依頼する</button></div>
 <div class="sent" id="m-sent"><div style="font-weight:600;color:var(--text)">送信しました</div><div style="color:var(--muted);font-size:13px;margin-top:6px">担当より折り返しご連絡いたします。</div></div>
 </div></div>
 
@@ -1653,7 +1661,7 @@ def build_quote_list(relay_json, sbkey_json):
     #   経緯は GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
     # ⚠️この手の覚え書きは**HTMLコメントで書かない**。公開ページの中にそのまま出る。
     body = """<div id="qlconfirm" style="display:none;background:#fff8e6;border:1px solid #e8c56a;border-radius:9px;padding:12px 14px;margin:12px 0 4px">
-  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でまとめて問い合わせる」を押してください。</span>
+  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でお見積りを依頼する」を押してください。</span>
 </div>
 <p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
 
@@ -1670,7 +1678,7 @@ def build_quote_list(relay_json, sbkey_json):
     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="merr" id="m-err" style="display:none"></div>
   </div>
-  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でまとめて問い合わせる</button></div>
+  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でお見積りを依頼する</button></div>
 </div>
 
 <div id="qlsent" style="display:none;padding:22px 0 40px">
@@ -1743,7 +1751,7 @@ function sendList(){
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
    .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";var cc=$("qlconfirm");if(cc)cc.style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
-   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
+   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でお見積りを依頼する";});
 }
 qlRender();
 </script>"""
