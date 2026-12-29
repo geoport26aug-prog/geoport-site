@@ -51,7 +51,7 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容でお見積りを依頼する";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
@@ -105,7 +105,7 @@ function submitQuote(){
     .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
   .then(function(){
     var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
-  }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
+  }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容でお見積りを依頼する";}});
 }
 (function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();
 /* ===== 見積りリスト ★2026-12-29（S承認）=========================
@@ -130,19 +130,27 @@ function qlBadge(){var n=qlCount();
   if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";
   qlBtnLabel();}
 /* ★2026-12-29 S指摘：リストに品がたまっているのに、別の型番ページで
-   「この内容で問い合わせる」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
+   「この内容でお見積りを依頼する」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
    お客様の画面は「送信しました」と出るので、全部送ったと読める。
    → リストが空でないときは、押すとこのページの分をリストに足して、
      見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
 function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
+  /* 🔴2026-12-29（S指摘）：**型番ページのモーダルのボタンだけを塗る。**
+     確認画面（quote-list.html）にも同じ id="m-sub" のボタンがあり、そちらは
+     押すと実際に送信する。qlBadge() はどのページでも走るので、守りを置かないと
+     **送信ボタンの文字が「内容を確認する」に化ける**。
+     実際にそうなっていた（公開中の画面で確認）。押せば送信するのに、
+     文字は確認するとしか言っておらず、意味が反対になっていた。
+     見分けは覆い（#ov）の中にあるかどうか。確認画面に #ov は無い。 */
+  var ov=$("ov"); if(!ov||!ov.contains(b))return;
   var n=qlCount();
   /* ★2026-12-29（S指摘）：**押しても送信しない**ので「問い合わせる」と書かない。
      この品をリストに加えて、確認画面へ進むだけ。実際に送るのは確認画面の
-     「この内容でまとめて問い合わせる」。先日「送ったつもりで1点だけ送られる」事故を
+     「この内容でお見積りを依頼する」。先日「送ったつもりで1点だけ送られる」事故を
      直したばかりなので、送信と確認は文字でもはっきり分ける。
      （旧：「見積りリストの N 点とまとめて問い合わせる」＝何とまとめるのか文に無く、
        しかも送信しないのに送信する言い方だった） */
-  b.textContent=n>0?"この品を加えて内容を確認する":"この内容で問い合わせる";
+  b.textContent=n>0?"この品を加えて内容を確認する":"この内容でお見積りを依頼する";
   /* ★2026-12-29（S指摘）：**リストに品があるときは連絡先を出さない。**
      この場合このボタンは送信せず確認画面へ進むだけなので、ここで書かせても
      確認画面でもう一度書くことになる（＝1回ぶん余計に書かせていた）。

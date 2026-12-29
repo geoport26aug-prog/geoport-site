@@ -27,7 +27,7 @@
 <div class="crumb"><span>見積りリスト</span><a class="back" href="./">← 製品カタログへ戻る</a></div>
 <h1 style="font-size:24px;margin-bottom:6px">見積りリスト</h1>
 <div id="qlconfirm" style="display:none;background:#fff8e6;border:1px solid #e8c56a;border-radius:9px;padding:12px 14px;margin:12px 0 4px">
-  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でまとめて問い合わせる」を押してください。</span>
+  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でお見積りを依頼する」を押してください。</span>
 </div>
 <p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
 
@@ -44,7 +44,7 @@
     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="merr" id="m-err" style="display:none"></div>
   </div>
-  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でまとめて問い合わせる</button></div>
+  <div class="mfoot" style="padding:0 0 30px"><button class="mbtn" id="m-sub" type="button" onclick="sendList()">この内容でお見積りを依頼する</button></div>
 </div>
 
 <div id="qlsent" style="display:none;padding:22px 0 40px">
@@ -55,7 +55,7 @@
 </div>
 
 <script>var SHOTS=[];var RELAY="https://vprtbkkqqdfidzvfwhzo.supabase.co/functions/v1/quote-relay";var SB_KEY="sb_publishable_qVTKT3ZOy8RL-5k2M94fVw_iOowUGWy";</script>
-<script src="./assets/p.js?v=ea8978ea"></script>
+<script src="./assets/p.js?v=8d98636c"></script>
 <script>
 function qlRender(){
   var a=qlLoad(), b=$("qlbody");
@@ -117,7 +117,7 @@ function sendList(){
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
    .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";var cc=$("qlconfirm");if(cc)cc.style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
-   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
+   .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でお見積りを依頼する";});
 }
 qlRender();
 </script>
