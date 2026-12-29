@@ -101,7 +101,28 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
      879px以下では素直に2行へ戻す。※実測：880pxが境。1280pxでマスの高さ83px＝いまと同じ。 */
 .spec.split .s .s-in{margin-left:8px;font-size:11px;white-space:nowrap}
 @media(min-width:880px){.spec.split .s.one{white-space:nowrap}}
-/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。 */
+/* ★2026-12-29（S指示）：保証規定の枠付きボタンを表の下に置くとバランスが悪い。
+   保証年数のすぐ右に移す。ただし狭い画面ではマスに入らないので下へ折り返す。
+   ※実測（本物のページ 6DD1688-1AA0）：
+       1280px … 保証マス 左161/右186px ／「1年保証 保証規定を見る」= 140px → 入る
+        375px … 保証マス 左127/右114px ／ 同 140px → 入らない（101pxでもギリギリ）
+     境は J-Certified のときに実測した 880px に揃える。
+   🔴 専用クラス .wsub にする。.wlink を直接いじると、同じクラスを使っている
+      リファビッシュ品の「J-Certified規格」(.s-in) まで縦に折れてしまう。
+   🔴 折り返すときは上下に余白を足す。12/17に「小さな文字だと指で狙えない」とご指摘を受けた
+      経緯があるため、見た目を直しても押しやすさは落とさない。
+      ※実測（画面632px）：余白なし 20px ／ 余白あり 31px（いまの枠付きボタンは34px）。
+        表全体の高さは 200px → 201px でほぼ変わらない。
+   🔴 横に並ぶとき（1区分のページ・880px以上のパソコン）も .wsub に上下の padding を付ける。
+      付けないと文字の高さ 13px しか当たり判定が無く、**1区分のページのほうが押しにくい**
+      という逆転が起きる（実測で発見：1区分13px ／ 2区分31px）。 */
+.wsub{display:inline-block;padding:5px 0}
+.spec.split .wsub{display:block;margin-left:0;margin-top:2px;padding:7px 0 4px;font-size:11.5px;white-space:nowrap}
+@media(min-width:880px){.spec.split .wsub{display:inline-block;margin-left:10px;margin-top:0;padding:5px 0}}
+/* ★2026-12-17（S指示）：保証規定は小さな文字だと指で狙えない。枠を付けて押しやすくする。
+   ⚠️2026-12-29 以降 .btnlink はどこからも使っていない。定義だけ残してあるのは、
+     再生成が途中で止まったページが古いHTML（枠付きボタン）のまま残った場合に、
+     枠が消えて文字だけになるのを避けるため。2行なので置いておく。 */
 .btnlink{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--accent);border-radius:7px;color:var(--accent);font-size:12.5px;text-decoration:none;background:rgba(28,95,176,.05)}
 .btnlink .ar{font-size:15px;line-height:1}
 /* 見積フォーム：数量を区分ごとに */
@@ -183,6 +204,7 @@ header{background:#0f2f5c;border-color:#123354}
 .rel a:hover{border-color:var(--accent);transform:translateY(-1px)}
 .rel .a{font-family:'Barlow',sans-serif;font-weight:600;font-size:14px;color:var(--accent);word-break:break-all;display:block}
 .rel .b{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.relnote{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.7}
 .relmore{font-size:12px;margin-top:11px}
 .relmore a{color:var(--accent)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:6px}
