@@ -1579,6 +1579,11 @@ def build_quote_list(relay_json, sbkey_json):
        中身はお客様のブラウザ（localStorage）にあり、このページはそれを並べて見せるだけ。
        🔴値段は扱わない（サイトに販売価格を出さない約束）。型番・品名・区分・数量のみ。
        検索には載せない（noindex・sitemapにも入れない）＝お客様ごとの一時的な画面のため。"""
+    # 🔴ご要望欄の案内文に「ご希望の納期」と書かないこと（S指摘 2026-12-29）。
+    #   日数はこちらで確定できないので、聞くこと自体が約束に読まれる。
+    #   バージョンのご指定は、ご注文前に確認してお伝えする流れが実際にあるので残してよい。
+    #   経緯は GEOPORT_変更履歴.md（非公開）2026-12-29 を参照。
+    # ⚠️この手の覚え書きは**HTMLコメントで書かない**。公開ページの中にそのまま出る。
     body = """<p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
 
 <div id="qlbody"></div>
@@ -1590,9 +1595,6 @@ def build_quote_list(relay_json, sbkey_json):
     <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text" autocomplete="name"></div>
     <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email" autocomplete="email"></div>
     <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
-    <!-- 🔴ここに「ご希望の納期」と書かない（S指摘 2026-12-29）。納期は仕入先の整備が
-         終わってからでないと確定せず、**こちらで決められない**ため、聞くと約束に読まれる。
-         バージョンはご注文前に確認してお伝えする流れが実際にあるので残してよい。 -->
     <div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="3" placeholder="バージョンのご指定、ご不明な点などがございましたらご記入ください。"></textarea></div>
     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="merr" id="m-err" style="display:none"></div>
