@@ -31,8 +31,12 @@ jobs:
           # ★assets を外さないこと（2026-09-11 発覚）。2026-09-10 に共通CSS・JSを assets/ に
           #   切り出したとき、この行に assets を足し忘れた。結果、**CSSとJSの変更が一度も
           #   サイトに届かない**状態だった（ページは新しい ?v= を指すのに、ファイルは古いまま）。
-          #   ⚠️p / list / index.html / sitemap.xml / assets のどれも外さないこと。
-          git add -A p list assets sitemap.xml index.html
+          #   ★2026-12-29 また同じことをやった。見積りリストのページ（quote-list.html）を
+          #     足し忘れ、生成はされているのに**公開には一度も出ない**状態だった。
+          #     公開は成功と表示され、どこにもエラーは出ない。
+          #   ⚠️**gen_pages.py が新しく書き出すファイルを増やしたら、必ずこの行にも足す。**
+          #   ⚠️p / list / index.html / sitemap.xml / assets / quote-list.html のどれも外さないこと。
+          git add -A p list assets sitemap.xml index.html quote-list.html
           if git diff --cached --quiet; then
             echo "変更なし（コミットしません）"
           else
