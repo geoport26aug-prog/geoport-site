@@ -174,6 +174,8 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .qbox .qt{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35}
 .qbox .qs{font-size:11px;color:var(--muted);margin:2px 0 8px;line-height:1.5}
 .qbox input{width:100%;text-align:right}
+/* ⚠️2026-12-29（S指示）で .qhint の文言は削除した。定義だけ残してあるのは、
+   再生成が途中で止まったページが古いHTMLのまま残った場合の体裁のため。 */
 .qhint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
 @media(max-width:700px){.spec.split th{width:28%}.qsplit{flex-direction:column}}
 .cta{display:inline-block;background:var(--accent);color:#ffffff;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9px;text-decoration:none;margin-top:6px;border:none;cursor:pointer;font-family:inherit}
@@ -1077,9 +1079,7 @@ def render(row, slug, g=None, pos=0, gone=False):
             '<div class="qbox r"><div class="qt">リファビッシュ品</div>'
             f'<div class="qs">整備・試験済み／{awy_q}年保証<br>在庫 <b>{alt_stock}</b> 点</div>'
             f'<input id="f-qty2" type="number" value="0" min="0" max="{alt_stock}" inputmode="numeric"></div>'
-            '</div>'
-            '<div class="qhint">必要な区分だけご入力ください。両方にご入力いただくこともできます。<br>'
-            '区分をまたぐ場合、保証期間が異なるため<b>お見積書は区分ごとに分かれます</b>。</div></div>')
+            '</div></div>')
     else:
         qty_field = ('<div class="field"><label>数量 <span class="req">*</span></label>'
                      '<input id="f-qty" type="number" value="1" min="1"></div>')
