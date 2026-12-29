@@ -699,18 +699,30 @@ function paneOrder(){
     h += jcbuyHtml(q.jcbuy, "");
     h += buybackHtml(q.buyback);
     if(q.expired) h += '<p class="note">為替で価格が動くため、再見積を出してから受注にしてください。どうしてもこの価格で受注する場合は、台帳に「期限切れの見積で受注した」と記録が残ります。</p>';
+    /* 2026-12-29：見込みのない見積を画面から下ろす／戻す。台帳の行は消していない。 */
     h += '<div class="btns"><button class="btn ' + (q.expired ? "gray" : "pri") + '" data-openform="' + q.request_id + '">' +
-         (q.expired ? "承知のうえで受注にする" : "受注にする") + "</button></div>" +
+         (q.expired ? "承知のうえで受注にする" : "受注にする") + "</button>" +
+         (q.desk_folded_at
+            ? '<button class="btn gray" data-unfold="' + q.request_id + '">畳んだのを戻す</button>'
+            : '<button class="btn gray" data-fold="' + q.request_id + '">この見積を畳む</button>') +
+         "</div>" +
          '<div id="form-' + q.request_id + '" class="form hidden"></div></div>';
   }
   D.quotable.forEach(function(q){ renderQuote(q); });
 
   // ★2026-12-14：過去の見積は**畳んでおく**（S指示）。消してはいない。
-  //   入るもの＝①有効期限から14日以上たったもの ②当社自身のアドレスから出したテスト。
-  //   🔴注文の返信が届いているものは、期限が切れていてもここには入らない（上に出たまま）。
+  //   ★2026-12-29 S指示で広げた。入るもの＝
+  //     ①有効期限が切れたもの（14日待たずにすぐ。見積書にも30日と書いてあるので画面も揃える）
+  //     ②「この見積を畳む」を手で押したもの（見込みのないもの。**戻すボタンで元に戻せる**）
+  //     ③注文済みのセットに食われた単体の見積（同じ会社で、受注になった見積が**後に出ていて**、
+  //       型番が全部そこに入っているもの。「後に出ている」を見ないと、後日あらためて
+  //       同じ品をご注文いただいたときの新しい見積まで畳んでしまう）
+  //     ④当社自身のアドレスから出したテスト
+  //   🔴**畳まない条件は1つだけ＝「返信が来ていて、まだ確認の印を押していない」**。
+  //     畳むと要対応が画面から消えるため。判定の本体は order-desk/index.ts にある。
   var qpast = D.quotable_past || [];
   if(qpast.length){
-    h += '<details class="more"><summary>過去の見積 ' + qpast.length + '件（期限切れ・テスト。台帳からは消していません）</summary>';
+    h += '<details class="more"><summary>過去の見積 ' + qpast.length + '件（期限切れ・手で畳んだもの・注文済みのセットに含まれるもの・テスト。台帳からは消していません）</summary>';
     qpast.forEach(function(q){ renderQuote(q); });
     h += '</details>';
   }
@@ -1768,6 +1780,26 @@ function wire(){
       var id = Number(b.getAttribute("data-poack"));
       b.disabled = true;
       act({ action:"po_ack", id:id }).then(function(){ toast("確認済みにしました"); reload(); })
+        .catch(function(e){ b.disabled=false; toast(e.message, true); });
+    });
+  });
+
+  /* ★2026-12-29 S指示：見込みのない見積を畳む／戻す。
+     🔴**台帳からは消していない。** 画面の「過去の見積」に入るだけで、いつでも戻せる。 */
+  root.querySelectorAll("[data-fold]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = Number(b.getAttribute("data-fold"));
+      if(!confirm("この見積を「過去の見積」に畳みます。\n台帳からは消しません。いつでも戻せます。\nよろしいですか？")) return;
+      b.disabled = true;
+      act({ action:"quote_fold", id:id, fold:true }).then(function(){ toast("畳みました（過去の見積に入りました）"); reload(); })
+        .catch(function(e){ b.disabled=false; toast(e.message, true); });
+    });
+  });
+  root.querySelectorAll("[data-unfold]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var id = Number(b.getAttribute("data-unfold"));
+      b.disabled = true;
+      act({ action:"quote_fold", id:id, fold:false }).then(function(){ toast("戻しました"); reload(); })
         .catch(function(e){ b.disabled=false; toast(e.message, true); });
     });
   });
