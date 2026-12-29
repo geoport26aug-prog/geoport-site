@@ -26,6 +26,9 @@
 <div class="wrap">
 <div class="crumb"><span>見積りリスト</span><a class="back" href="./">← 製品カタログへ戻る</a></div>
 <h1 style="font-size:24px;margin-bottom:6px">見積りリスト</h1>
+<div id="qlconfirm" style="display:none;background:#fff8e6;border:1px solid #e8c56a;border-radius:9px;padding:12px 14px;margin:12px 0 4px">
+  <b style="color:#8a6300">まだ送信していません。</b><span style="color:#5b4a1f"> 下記の内容をご確認のうえ、いちばん下の「この内容でまとめて問い合わせる」を押してください。</span>
+</div>
 <p class="lead" id="qllead" style="margin-bottom:4px">気になる製品をまとめて1回でお問い合わせいただけます。お見積書も1枚にまとめてお送りします。</p>
 
 <div id="qlbody"></div>
@@ -52,7 +55,7 @@
 </div>
 
 <script>var SHOTS=[];var RELAY="https://vprtbkkqqdfidzvfwhzo.supabase.co/functions/v1/quote-relay";var SB_KEY="sb_publishable_qVTKT3ZOy8RL-5k2M94fVw_iOowUGWy";</script>
-<script src="./assets/p.js?v=04c1a156"></script>
+<script src="./assets/p.js?v=da23c429"></script>
 <script>
 function qlRender(){
   var a=qlLoad(), b=$("qlbody");
@@ -67,7 +70,17 @@ function qlRender(){
        '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>';
   }
   h+='</table>';
-  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs();
+  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs(); qlRestore();
+}
+/* 型番ページの吹き出しで入力済みなら、そのまま入れておく（二度手間を避ける）。
+   引き継ぎはこのタブを閉じるまで（sessionStorage）。使ったら消す。 */
+function qlRestore(){
+  if(location.search.indexOf("confirm=1")>=0){var c=$("qlconfirm");if(c)c.style.display="block";}
+  var v=null;try{v=JSON.parse(sessionStorage.getItem("geoport_quote_contact")||"null");}catch(e){}
+  if(!v)return;
+  try{sessionStorage.removeItem("geoport_quote_contact");}catch(e){}
+  var put=function(id,val){var el=$(id);if(el&&val&&!el.value)el.value=val;};
+  put("f-co",v.co);put("f-name",v.name);put("f-mail",v.mail);put("f-pref",v.pref);put("f-note",v.note);
 }
 function qlQty(i,v){var a=qlLoad();var n=parseInt(v,10)||0;if(n<1)n=1;if(n>999)n=999;a[i].qty=n;qlSave(a);qlBadge();qlRender();}
 function qlDel(i){var a=qlLoad();a.splice(i,1);qlSave(a);qlBadge();qlRender();}
@@ -88,7 +101,7 @@ function sendList(){
                website:(($("f-web")||{}).value||"")};
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
-   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
+   .then(function(){qlSave([]);qlBadge();$("qlbody").innerHTML="";$("qlform").style.display="none";$("qllead").style.display="none";var cc=$("qlconfirm");if(cc)cc.style.display="none";$("qlsent").style.display="block";window.scrollTo(0,0);})
    .catch(function(e){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";b.disabled=false;b.textContent="この内容でまとめて問い合わせる";});
 }
 qlRender();

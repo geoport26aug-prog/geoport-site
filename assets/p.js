@@ -51,7 +51,7 @@ function photoClick(){if(!MAGON)openLB();}
   });
   box.addEventListener("mouseleave",hideMag);
 })();
-function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
+function openQuote(){var e=$("m-err");if(e)e.style.display="none";var f=$("mform");if(f)f.style.display="flex";var ft=$("mfoot");if(ft)ft.style.display="block";var s=$("m-sent");if(s)s.classList.remove("show");var b=$("m-sub");if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}setTimeout(qlBtnLabel,0);["f-qty","f-qty2","f-co","f-name","f-mail","f-note","f-pref"].forEach(function(id){var el=$(id);if(el)el.value=(id==="f-qty"?"1":(id==="f-qty2"?"0":""));});fillPrefs();var ov=$("ov");if(ov)ov.classList.add("show");}
 function closeQuote(){var ov=$("ov");if(ov)ov.classList.remove("show");}
 // お届け先の都道府県（国内送料の計算に使う）
 var PREFS=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
@@ -80,6 +80,10 @@ function submitQuote(){
   if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
+  /* 🔴リストに品があるときは**ここでは送らない**。足して、確認の画面へ進む（S指摘 2026-12-29）。
+     そのまま送ると、お客様は全部送ったつもりなのに1点ぶんしか届かず、
+     型番をまたいだ送料の合算も効かない（＝お客様の単価が高いまま）。 */
+  if(qlCount()>0){qlStash();addToList();location.href="../quote-list.html?confirm=1";return;}
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
   /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
@@ -114,7 +118,21 @@ function qlBadge(){var n=qlCount();
   var r=$("qlrow");if(r){r.style.display=n>0?"block":"none";var b2=$("qlrnum");if(b2)b2.textContent=n;}
   /* 帯が高くなるぶん、本文の下の余白を実測で合わせる（フッターが隠れないように） */
   var bar=document.querySelector(".stickycta"),pad=document.querySelector(".stickypad");
-  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";}
+  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";
+  qlBtnLabel();}
+/* ★2026-12-29 S指摘：リストに品がたまっているのに、別の型番ページで
+   「この内容で問い合わせる」を押すと、**その1点だけ送られてリストは置き去り**になっていた。
+   お客様の画面は「送信しました」と出るので、全部送ったと読める。
+   → リストが空でないときは、押すとこのページの分をリストに足して、
+     見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
+function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
+  var n=qlCount();
+  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";}
+/* 入力済みのお客様情報を次の画面へ引き継ぐ（このタブを閉じるまで。端末には残さない） */
+function qlStash(){try{sessionStorage.setItem("geoport_quote_contact",JSON.stringify({
+    co:(($("f-co")||{}).value||""), name:(($("f-name")||{}).value||""),
+    mail:(($("f-mail")||{}).value||""), pref:(($("f-pref")||{}).value||""),
+    note:(($("f-note")||{}).value||"")}));}catch(e){}}
 function qlToast(){var t=$("qltoast");if(!t)return;
   /* 🔴下に貼り付く帯の高さは中身で変わる（見積りリストの行が増えると高くなる）ので、
      CSSの決め打ちでは重なる。実測して帯の上に置く。2026-12-29 に重なりを実機で確認。 */
