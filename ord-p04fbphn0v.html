@@ -679,6 +679,15 @@ function paneOrder(){
       h += '<div class="it"><span class="kata">' + esc(i.article) + "</span> × " + i.qty +
            '　<span class="sn">' + esc([i.brand, i.condition, "保証" + (i.warranty_years||1) + "年"].filter(Boolean).join("／")) + "</span></div>";
     });
+    /* ★2026-12-29：**お客様が品ごとに書いたご要望**。
+       これまでサイトに欄が無く、型番ページで書かれても「リストに追加」で捨てられていた。
+       🔴ここに出さないと、台帳に入っても誰の目にも触れない＝書かれていないのと同じ。
+       値段が引けなかった品のご要望も拾うので、items とは別に item_notes を見る。 */
+    (q.item_notes||[]).forEach(function(n){
+      h += '<p class="note" style="border-left:3px solid var(--line);padding-left:9px">★<b>' +
+           esc(n.article) + (n.condition ? "（" + esc(n.condition) + "）" : "") +
+           '</b> へのご要望：' + esc(n.note).replace(/\n/g,"<br>") + '</p>';
+    });
     h += '<div class="meta">合計 <b>' + yen(q.total_jpy) + '</b>（税込・送料' + yen(q.ship_jpy) + (q.pref ? "・" + esc(q.pref) : "") + '）　' +
          (q.expired ? '<span class="tag w">有効期限切れ ' + ymd(q.valid_until) + '</span>' : '期限 ' + ymd(q.valid_until) + "（あと" + q.days_left + "日）") +
          (multi ? '　<label style="font-weight:400;font-size:12px;color:var(--sub)"><input type="checkbox" class="qsel" value="' + q.request_id +

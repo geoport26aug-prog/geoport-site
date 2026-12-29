@@ -300,6 +300,12 @@ header{background:#0f2f5c;border-color:#123354}
 .qltable td.cd{white-space:nowrap}
 .qltable td.qt{width:92px}
 .qltable td.dl{width:56px;white-space:nowrap}
+/* ★2026-12-29：品ごとのご要望の行。色は必ず変数から取る（サイトは白地・直書きすると白に白）。 */
+.qltable tr.qlnr td.nt{padding:0 10px 11px;border-bottom:1px solid var(--border)}
+.qltable tr.qlnr textarea{width:100%;box-sizing:border-box;font-size:16px;line-height:1.5;
+  padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--panel);
+  color:var(--text);font-family:inherit;resize:vertical;min-height:58px;overflow:hidden}
+.qltable tr.qlnr textarea::placeholder{color:var(--muted);font-size:12.5px}
 /* 🔴color を濃い色にすること。白地（var(--panel)＝#ffffff）なので薄いと数字が消える */
 .qltable input[type=number]{width:72px;font-size:16px;padding:7px 8px;text-align:center;
   background:#fff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit}
@@ -321,6 +327,10 @@ header{background:#0f2f5c;border-color:#123354}
   .qltable td.cd{padding-top:7px}
   .qltable td.qt{float:right;margin-left:12px;width:auto}
   .qltable td.dl{float:right;padding-top:8px;width:auto}
+  /* 🔴縦積みのときは tr が block になるので、ご要望の行も幅いっぱいに戻す。
+     ここを書かないと、上の float に巻き込まれて潰れる。 */
+  .qltable tr.qlnr{border-bottom:1px solid var(--border);padding:0 0 12px}
+  .qltable tr.qlnr td.nt{display:block;width:100%;padding:0;border:none}
   .qlab{display:inline;color:var(--muted);font-size:12.5px;margin-right:7px}
   .qltable input[type=number]{width:62px;padding:6px 6px}
 }"""
@@ -634,19 +644,28 @@ function submitQuote(){
   var note=($("f-note")||{}).value;note=note?note.trim():"";
   var pref=($("f-pref")||{}).value;pref=pref?pref.trim():"";
   var err=$("m-err");
-  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・数量・お届け先の都道府県は必須です。";err.style.display="block";}return;}
+  /* 🔴2026-12-29（S指摘）：**リストに品があるときは、ここで送らない**ので連絡先は要らない。
+     欄じたいを隠しているため、必須チェックも外す（隠した欄を必須にすると、
+     お客様には理由の分からないエラーが出て、どこを直せばよいか分からなくなる）。
+     数量だけは、この画面でしか決められないので必ず見る。 */
+  if(qlCount()>0){
+    if(!pairs.length){if(err){err.textContent=$("f-qty2")?"どちらかの品質区分に 1 以上をご入力ください。":"数量に 1 以上をご入力ください。";err.style.display="block";}return;}
+    if(err)err.style.display="none";
+    qlStash();addToList();location.href="../quote-list.html?confirm=1";return;
+  }
+  if(!co||!name||!mail||!qty||!pref){if(err){err.textContent=($("f-qty2")&&co&&name&&mail&&pref)?"どちらかの品質区分に 1 以上をご入力ください。":"会社名・ご担当者名・メールアドレス・お届け先の都道府県・数量をご入力ください。";err.style.display="block";}return;}
   if(mail.indexOf("@")<0){if(err){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
-  /* 🔴リストに品があるときは**ここでは送らない**。足して、確認の画面へ進む（S指摘 2026-12-29）。
-     そのまま送ると、お客様は全部送ったつもりなのに1点ぶんしか届かず、
-     型番をまたいだ送料の合算も効かない（＝お客様の単価が高いまま）。 */
-  if(qlCount()>0){qlStash();addToList();location.href="../quote-list.html?confirm=1";return;}
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
   /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
      区分をまたいでも見積書は1枚になり、国際送料の合算も効く。
      article/qty/condition も一緒に送るのは、受付が古い版のまま動いていたときの保険。 */
-  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1]};});
+  /* ★2026-12-29：1点だけのときも、**その品のご要望としても**送る。
+     全体の備考(note)にも同じ文が入るのは、見積の返信文が note を見て一文を足す作りのため。
+     品ごとだけにすると、お客様が書いたのに返信で一切触れない見積が出てしまう。
+     🔴ここが**リストが空のときの経路**。リストに品があるときは上で確認画面へ抜けている。 */
+  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1],note:note};});
   var payload={items:items,article:ART,qty:String(pairs[0][0]),condition:pairs[0][1],
                company:co,person:name,email:mail,note:note,pref:pref,website:web};
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
@@ -684,7 +703,15 @@ function qlBadge(){var n=qlCount();
      見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
 function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
   var n=qlCount();
-  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";}
+  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";
+  /* ★2026-12-29（S指摘）：**リストに品があるときは連絡先を出さない。**
+     この場合このボタンは送信せず確認画面へ進むだけなので、ここで書かせても
+     確認画面でもう一度書くことになる（＝1回ぶん余計に書かせていた）。
+     記入不可（灰色の欄）にすると赤い必須印が残って壊れて見えるので、欄ごと隠す。 */
+  var c=$("m-contact"), l=$("m-later"), nl=$("m-notelab");
+  if(c)c.style.display=n>0?"none":"";
+  if(l)l.style.display=n>0?"block":"none";
+  if(nl)nl.textContent=n>0?"この品へのご要望・備考（任意）":"ご要望・備考（任意）";}
 /* 入力済みのお客様情報を次の画面へ引き継ぐ（このタブを閉じるまで。端末には残さない） */
 function qlStash(){try{sessionStorage.setItem("geoport_quote_contact",JSON.stringify({
     co:(($("f-co")||{}).value||""), name:(($("f-name")||{}).value||""),
@@ -701,6 +728,7 @@ function qlToast(){var t=$("qltoast");if(!t)return;
 /* 型番ページの数量欄から、見積りリストへ入れる（数量の読み取りは submitQuote と同じ qtyPairs） */
 function addToList(){
   var pairs=(typeof qtyPairs==="function")?qtyPairs():[];
+  var nt=(($("f-note")||{}).value||"").trim();
   var err=$("m-err");
   if(!pairs.length){if(err){err.textContent="数量に 1 以上をご入力ください。";err.style.display="block";}return;}
   if(err)err.style.display="none";
@@ -708,9 +736,17 @@ function addToList(){
   for(var i=0;i<pairs.length;i++){
     var q=pairs[i][0], c=pairs[i][1], hit=null;
     for(var j=0;j<a.length;j++)if(a[j].article===ART&&a[j].condition===c)hit=a[j];
-    if(hit)hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
-    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q});
+    /* ★2026-12-29：**この品へのご要望も一緒に持たせる。**
+       これまでは型番・品名・区分・数量の4つだけで、備考はここで捨てられていた。
+       エラーも出ないので、お客様は伝えたつもりのまま当社には届かなかった（S指摘）。 */
+    if(hit){hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
+            if(nt&&hit.note!==nt)hit.note=hit.note?(hit.note+"\n"+nt):nt;}
+    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q,note:nt});
   }
+  /* 入力済みのお客様情報も預けておく（確認画面で前もって埋まる）。
+     🔴これまで qlStash は「まとめて問い合わせる」でしか呼ばれず、
+       1点目で連絡先を書いてから「リストに追加」を押すと、書いた内容が消えていた。 */
+  qlStash();
   qlSave(a);qlBadge();closeQuote();qlToast();
 }
 (function(){if(document.readyState!=="loading")qlBadge();else document.addEventListener("DOMContentLoaded",qlBadge);})();"""
@@ -1499,11 +1535,12 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="mbody" id="mform">
 <div class="mnote">在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。国内送料はお届け先までの実費を別途申し受けますので、都道府県をお選びください。※法人・事業者様向けのサービスです。</div>
 {qty_field}
-<div class="row2"><div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text"></div>
+<div id="m-contact"><div class="row2"><div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text"></div>
 <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text"></div></div>
 <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email"></div>
-<div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
-<div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="2"></textarea></div>
+<div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div></div>
+<div class="mnote" id="m-later" style="display:none">お客様の情報は、最後の確認画面でまとめてご入力いただきます。</div>
+<div class="field"><label id="m-notelab">ご要望・備考（任意）</label><textarea id="f-note" rows="2"></textarea></div>
 <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
 <div class="merr" id="m-err"></div></div>
 <div class="mfoot two" id="mfoot"><button class="mbtn sub" type="button" onclick="addToList()">＋ 見積りリストに追加</button><button class="mbtn" id="m-sub" type="button" onclick="submitQuote()">この内容で問い合わせる</button></div>
@@ -1616,7 +1653,7 @@ def build_quote_list(relay_json, sbkey_json):
     <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text" autocomplete="name"></div>
     <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email" autocomplete="email"></div>
     <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div>
-    <div class="field"><label>ご要望・備考（任意）</label><textarea id="f-note" rows="3" placeholder="バージョンのご指定、ご不明な点などがございましたらご記入ください。"></textarea></div>
+    <div class="field"><label>全体へのご要望・備考（任意）</label><textarea id="f-note" rows="3" placeholder="バージョンのご指定、ご不明な点などがございましたらご記入ください。"></textarea></div>
     <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="merr" id="m-err" style="display:none"></div>
   </div>
@@ -1643,10 +1680,16 @@ function qlRender(){
        '<td class="nm">'+(a[i].name||"")+'</td>'+
        '<td class="cd">'+a[i].condition+'</td>'+
        '<td class="qt"><span class="qlab">数量</span><input type="number" min="1" max="999" inputmode="numeric" value="'+a[i].qty+'" onchange="qlQty('+i+',this.value)"></td>'+
-       '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>';
+       '<td class="dl"><button class="qldel" type="button" onclick="qlDel('+i+')">削除</button></td></tr>'+
+       /* ★2026-12-29（S指摘）：**その品へのご要望**。これまでリストに欄が無く、
+          型番ページで書いた備考は「リストに追加」の時点で捨てられていた。
+          ここに出しておけば、追加したあとでも書ける・直せる。
+          🔴お客様が打った文字なので、必ず escape して入れる。 */
+       '<tr class="qlnr"><td class="nt" colspan="5"><textarea rows="1" placeholder="この品へのご要望（任意）：バージョンのご指定、ご不明な点など" '+
+       'oninput="qlNote('+i+',this.value,this)">'+qlEsc(a[i].note||"")+'</textarea></td></tr>';
   }
   h+='</table>';
-  b.innerHTML=h; $("qlform").style.display="block"; fillPrefs(); qlRestore();
+  b.innerHTML=h; qlFitAll(); $("qlform").style.display="block"; fillPrefs(); qlRestore();
 }
 /* 型番ページの吹き出しで入力済みなら、そのまま入れておく（二度手間を避ける）。
    引き継ぎはこのタブを閉じるまで（sessionStorage）。使ったら消す。 */
@@ -1658,6 +1701,15 @@ function qlRestore(){
   var put=function(id,val){var el=$(id);if(el&&val&&!el.value)el.value=val;};
   put("f-co",v.co);put("f-name",v.name);put("f-mail",v.mail);put("f-pref",v.pref);put("f-note",v.note);
 }
+function qlEsc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+/* 🔴ここで qlRender() を呼ばないこと。打つたびに描き直すと、1文字ごとに入力欄から
+   カーソルが飛んで、お客様は文章を書けない。保存するだけにする。 */
+/* 🔴2026-12-29：中身に合わせて高さを変える。固定の高さだと、スマホ（375px）で
+   2行目から下が切れて読めない（実機で確認）。打ちながら伸びるようにする。 */
+function qlFit(el){if(!el)return;el.style.height="auto";el.style.height=(el.scrollHeight+2)+"px";}
+function qlFitAll(){var t=document.querySelectorAll(".qltable tr.qlnr textarea");
+  for(var i=0;i<t.length;i++)qlFit(t[i]);}
+function qlNote(i,v,el){var a=qlLoad();if(!a[i])return;a[i].note=String(v).slice(0,500);qlSave(a);qlFit(el);}
 function qlQty(i,v){var a=qlLoad();var n=parseInt(v,10)||0;if(n<1)n=1;if(n>999)n=999;a[i].qty=n;qlSave(a);qlBadge();qlRender();}
 function qlDel(i){var a=qlLoad();a.splice(i,1);qlSave(a);qlBadge();qlRender();}
 function sendList(){
@@ -1672,7 +1724,7 @@ function sendList(){
   if(ml.indexOf("@")<0){err.textContent="メールアドレスの形式をご確認ください。";err.style.display="block";return;}
   err.style.display="none";
   var b=$("m-sub");b.disabled=true;b.textContent="送信しています…";
-  var items=a.map(function(x){return {article:x.article,qty:String(x.qty),condition:x.condition};});
+  var items=a.map(function(x){return {article:x.article,qty:String(x.qty),condition:x.condition,note:(x.note||"")};});
   var payload={items:items,company:co,person:nm,email:ml,note:nt,pref:pf,
                website:(($("f-web")||{}).value||"")};
   fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
