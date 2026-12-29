@@ -1789,7 +1789,7 @@ function wire(){
   root.querySelectorAll("[data-fold]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = Number(b.getAttribute("data-fold"));
-      if(!confirm("この見積を「過去の見積」に畳みます。\n台帳からは消しません。いつでも戻せます。\nよろしいですか？")) return;
+      if(!confirm("この見積を「過去の見積」に畳みます。\n台帳からは消しません。いつでも戻せます。\n\n返信が届いているものは、あわせて「確認済み」になります。\nお客様から新しい返信が届いたときは、畳んでいても自動でここに戻ってきます。\n\nよろしいですか？")) return;
       b.disabled = true;
       act({ action:"quote_fold", id:id, fold:true }).then(function(){ toast("畳みました（過去の見積に入りました）"); reload(); })
         .catch(function(e){ b.disabled=false; toast(e.message, true); });
