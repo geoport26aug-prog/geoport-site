@@ -684,7 +684,9 @@ function paneOrder(){
        🔴ここに出さないと、台帳に入っても誰の目にも触れない＝書かれていないのと同じ。
        値段が引けなかった品のご要望も拾うので、items とは別に item_notes を見る。 */
     /* ★2026-12-29：見積は出来たが、送る前に人の目で直したほうがよいこと。 */
-    if(q.engine_warning) h += '<p class="note" style="color:#b02a2a;font-weight:600">' + esc(q.engine_warning) + '</p>';
+    /* 🔴2026-12-29：目印は複数並ぶことがあるので改行をそのまま出す。
+       1行に潰すと2つ目以降が読み飛ばされる。 */
+    if(q.engine_warning) h += '<p class="note" style="color:#b02a2a;font-weight:600;white-space:pre-line">' + esc(q.engine_warning) + '</p>';
     (q.item_notes||[]).forEach(function(n){
       h += '<p class="note" style="border-left:3px solid var(--line);padding-left:9px">★<b>' +
            esc(n.article) + (n.condition ? "（" + esc(n.condition) + "）" : "") +

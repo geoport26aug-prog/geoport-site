@@ -683,6 +683,10 @@ function submitQuote(){
      当社のサーバーには、最後に「まとめて問い合わせる」を押したときだけ届く。
    🔴**値段は入れない**（サイトに販売価格を出さない約束）。型番・品名・区分・数量だけ。 */
 var QLKEY="geoport_quote_list_v1", QLDAYS=30;
+/* 🔴2026-12-29（S指摘）：1回の見積りリストに入れられる**品目**の数。個数ではない。
+   1つの型番を20個ご希望、は普通にあり得るご要望なので、数量では止めない。
+   受付側（quote-relay）の MAX_ITEMS と同じ数にしておくこと。 */
+var QLMAXLINES=20;
 function qlLoad(){try{var o=JSON.parse(localStorage.getItem(QLKEY)||"null");
   if(!o||!o.items||!o.at||(Date.now()-o.at)>QLDAYS*864e5)return [];
   return o.items;}catch(e){return [];}}
@@ -761,7 +765,17 @@ function addToList(){
        エラーも出ないので、お客様は伝えたつもりのまま当社には届かなかった（S指摘）。 */
     if(hit){hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
             if(nt&&hit.note!==nt)hit.note=hit.note?(hit.note+"\n"+nt):nt;}
-    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q,note:nt});
+    else {
+      /* 🔴2026-12-29（S指摘）：**品目（型番×区分）の数**で上限を見る。個数ではない。
+         すでにリストにある品の数量を増やすのは、いつでも通す。
+         受付側も同じ数で止めるが、そこまで行って断られるとお客様は
+         書いた内容を失うので、入口で伝える。 */
+      if(a.length>=QLMAXLINES){
+        if(err){err.textContent="見積りリストは "+QLMAXLINES+" 品目までです。お手数ですが分けてお送りください。（※同じ型番を何個ご希望いただいても 1 品目です）";err.style.display="block";}
+        return;
+      }
+      a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q,note:nt});
+    }
   }
   /* 入力済みのお客様情報も預けておく（確認画面で前もって埋まる）。
      🔴これまで qlStash は「まとめて問い合わせる」でしか呼ばれず、
