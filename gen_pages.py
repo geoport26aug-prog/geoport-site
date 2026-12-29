@@ -703,14 +703,26 @@ function qlBadge(){var n=qlCount();
      見積りリストの画面（内容の確認＋最後の送信ボタン）へ進む。 */
 function qlBtnLabel(){var b=$("m-sub");if(!b||b.disabled)return;
   var n=qlCount();
-  b.textContent=n>0?("見積りリストの "+n+" 点とまとめて問い合わせる"):"この内容で問い合わせる";
+  /* ★2026-12-29（S指摘）：**押しても送信しない**ので「問い合わせる」と書かない。
+     この品をリストに加えて、確認画面へ進むだけ。実際に送るのは確認画面の
+     「この内容でまとめて問い合わせる」。先日「送ったつもりで1点だけ送られる」事故を
+     直したばかりなので、送信と確認は文字でもはっきり分ける。
+     （旧：「見積りリストの N 点とまとめて問い合わせる」＝何とまとめるのか文に無く、
+       しかも送信しないのに送信する言い方だった） */
+  b.textContent=n>0?"この品を加えて内容を確認する":"この内容で問い合わせる";
   /* ★2026-12-29（S指摘）：**リストに品があるときは連絡先を出さない。**
      この場合このボタンは送信せず確認画面へ進むだけなので、ここで書かせても
      確認画面でもう一度書くことになる（＝1回ぶん余計に書かせていた）。
      記入不可（灰色の欄）にすると赤い必須印が残って壊れて見えるので、欄ごと隠す。 */
-  var c=$("m-contact"), l=$("m-later"), nl=$("m-notelab");
+  /* ★2026-12-29（S指示）：案内文は置かない。欄が消えること自体が分かりやすく、
+     文を足すとかえって画面が重くなる。 */
+  var c=$("m-contact"), nl=$("m-notelab"), ld=$("m-lead");
   if(c)c.style.display=n>0?"none":"";
-  if(l)l.style.display=n>0?"block":"none";
+  /* 🔴2026-12-29：連絡先欄を隠すと、この案内文の「都道府県をお選びください」が
+     **無い欄を指す**ことになる。欄を消したら、その欄を指す文も一緒に直す。 */
+  if(ld)ld.textContent=n>0
+    ? "在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。※法人・事業者様向けのサービスです。"
+    : "在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。国内送料はお届け先までの実費を別途申し受けますので、都道府県をお選びください。※法人・事業者様向けのサービスです。";
   if(nl)nl.textContent=n>0?"この品へのご要望・備考（任意）":"ご要望・備考（任意）";}
 /* 入力済みのお客様情報を次の画面へ引き継ぐ（このタブを閉じるまで。端末には残さない） */
 function qlStash(){try{sessionStorage.setItem("geoport_quote_contact",JSON.stringify({
@@ -1533,13 +1545,12 @@ def render(row, slug, g=None, pos=0, gone=False):
 <div class="overlay" id="ov"><div class="modal">
 <div class="mhead"><div><h3>見積・在庫確認</h3><div class="sub">{e(art)}</div></div><button class="x" type="button" onclick="closeQuote()">&times;</button></div>
 <div class="mbody" id="mform">
-<div class="mnote">在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。国内送料はお届け先までの実費を別途申し受けますので、都道府県をお選びください。※法人・事業者様向けのサービスです。</div>
+<div class="mnote" id="m-lead">在庫状況・お見積り（価格）・納期を、担当より折り返しご連絡いたします。お支払いは銀行振込にて承ります。国内送料はお届け先までの実費を別途申し受けますので、都道府県をお選びください。※法人・事業者様向けのサービスです。</div>
 {qty_field}
 <div id="m-contact"><div class="row2"><div class="field"><label>会社名 <span class="req">*</span></label><input id="f-co" type="text"></div>
 <div class="field"><label>ご担当者名 <span class="req">*</span></label><input id="f-name" type="text"></div></div>
 <div class="field"><label>メールアドレス <span class="req">*</span></label><input id="f-mail" type="email"></div>
 <div class="field"><label>お届け先の都道府県 <span class="req">*</span></label><select id="f-pref"><option value="">選択してください</option></select></div></div>
-<div class="mnote" id="m-later" style="display:none">お客様の情報は、最後の確認画面でまとめてご入力いただきます。</div>
 <div class="field"><label id="m-notelab">ご要望・備考（任意）</label><textarea id="f-note" rows="2"></textarea></div>
 <div class="hp" aria-hidden="true"><label for="f-web">Website</label><input id="f-web" type="text" name="website" tabindex="-1" autocomplete="off"></div>
 <div class="merr" id="m-err"></div></div>
