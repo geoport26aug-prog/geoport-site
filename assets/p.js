@@ -82,17 +82,60 @@ function submitQuote(){
   if(err)err.style.display="none";
   var b=$("m-sub");if(b){b.disabled=true;b.textContent="送信しています…";}
   var web=($("f-web")||{}).value||"";  /* 罠の欄（人には見えない・空が正常）*/
-  /* ★区分ごとに1件ずつ、順番に送る（まとめて送らない）。
-     保証年数が違う品は1枚の見積書に書けないため、台帳でも別々の依頼にする。 */
-  var send1=function(pair){
-    var payload={article:ART,qty:String(pair[0]),condition:pair[1],company:co,person:name,email:mail,note:note,pref:pref,website:web};
-    return fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
-      .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");});
-  };
-  var chain=Promise.resolve();
-  pairs.forEach(function(pr){chain=chain.then(function(){return send1(pr);});});
-  chain.then(function(){
+  /* ★2026-12-29：両方の区分を**1回で**送る（受付が items[] を受け取れるようになった）。
+     区分をまたいでも見積書は1枚になり、国際送料の合算も効く。
+     article/qty/condition も一緒に送るのは、受付が古い版のまま動いていたときの保険。 */
+  var items=pairs.map(function(pr){return {article:ART,qty:String(pr[0]),condition:pr[1]};});
+  var payload={items:items,article:ART,qty:String(pairs[0][0]),condition:pairs[0][1],
+               company:co,person:name,email:mail,note:note,pref:pref,website:web};
+  fetch(RELAY,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+SB_KEY,"apikey":SB_KEY},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();}).then(function(j){if(!j.success)throw new Error(j.error||"送信に失敗しました");})
+  .then(function(){
     var f=$("mform");if(f)f.style.display="none";var ft=$("mfoot");if(ft)ft.style.display="none";var s=$("m-sent");if(s)s.classList.add("show");
   }).catch(function(e){if(err){err.textContent="送信に失敗しました。時間をおいて再度お試しください。";err.style.display="block";}if(b){b.disabled=false;b.textContent="この内容で問い合わせる";}});
 }
 (function(){var ov=$("ov");if(ov)ov.addEventListener("click",function(e){if(e.target.id==="ov")closeQuote();});})();
+/* ===== 見積りリスト ★2026-12-29（S承認）=========================
+   【なにをするもの】複数の型番をためて、1回でまとめて問い合わせられるようにする。
+     受付（quote-relay）が items[] を受け取れるようになったので作れた（同日）。
+     まとめると**国際送料が型番をまたいで合算される**＝お客様の単価が下がることがある。
+   【どこに置くか】お客様のブラウザの中（localStorage）。S決定。
+     当社のサーバーには、最後に「まとめて問い合わせる」を押したときだけ届く。
+   🔴**値段は入れない**（サイトに販売価格を出さない約束）。型番・品名・区分・数量だけ。 */
+var QLKEY="geoport_quote_list_v1", QLDAYS=30;
+function qlLoad(){try{var o=JSON.parse(localStorage.getItem(QLKEY)||"null");
+  if(!o||!o.items||!o.at||(Date.now()-o.at)>QLDAYS*864e5)return [];
+  return o.items;}catch(e){return [];}}
+function qlSave(a){try{localStorage.setItem(QLKEY,JSON.stringify({at:Date.now(),items:a}));}catch(e){}}
+function qlCount(){var a=qlLoad(),n=0;for(var i=0;i<a.length;i++)n+=parseInt(a[i].qty,10)||0;return n;}
+function qlBadge(){var n=qlCount();
+  var el=$("qlink");if(el){el.style.display=n>0?"":"none";var b=$("qlnum");if(b)b.textContent=n;}
+  /* 🔴スマホはヘッダーの案内（.hnav）が非表示なので、下の帯の中にも入口を出す */
+  var r=$("qlrow");if(r){r.style.display=n>0?"block":"none";var b2=$("qlrnum");if(b2)b2.textContent=n;}
+  /* 帯が高くなるぶん、本文の下の余白を実測で合わせる（フッターが隠れないように） */
+  var bar=document.querySelector(".stickycta"),pad=document.querySelector(".stickypad");
+  if(bar&&pad&&getComputedStyle(bar).display!=="none")pad.style.height=bar.offsetHeight+"px";}
+function qlToast(){var t=$("qltoast");if(!t)return;
+  /* 🔴下に貼り付く帯の高さは中身で変わる（見積りリストの行が増えると高くなる）ので、
+     CSSの決め打ちでは重なる。実測して帯の上に置く。2026-12-29 に重なりを実機で確認。 */
+  var bar=document.querySelector(".stickycta");
+  var up=(bar&&getComputedStyle(bar).display!=="none")?(bar.offsetHeight+14):24;
+  t.style.setProperty("--qlup", up+"px");
+  t.classList.add("show");
+  clearTimeout(window._qlt);window._qlt=setTimeout(function(){t.classList.remove("show");},4000);}
+/* 型番ページの数量欄から、見積りリストへ入れる（数量の読み取りは submitQuote と同じ qtyPairs） */
+function addToList(){
+  var pairs=(typeof qtyPairs==="function")?qtyPairs():[];
+  var err=$("m-err");
+  if(!pairs.length){if(err){err.textContent="数量に 1 以上をご入力ください。";err.style.display="block";}return;}
+  if(err)err.style.display="none";
+  var a=qlLoad();
+  for(var i=0;i<pairs.length;i++){
+    var q=pairs[i][0], c=pairs[i][1], hit=null;
+    for(var j=0;j<a.length;j++)if(a[j].article===ART&&a[j].condition===c)hit=a[j];
+    if(hit)hit.qty=Math.min((parseInt(hit.qty,10)||0)+q,999);
+    else a.push({article:ART,name:(typeof PNAME!=="undefined"?PNAME:""),condition:c,qty:q});
+  }
+  qlSave(a);qlBadge();closeQuote();qlToast();
+}
+(function(){if(document.readyState!=="loading")qlBadge();else document.addEventListener("DOMContentLoaded",qlBadge);})();

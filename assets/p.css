@@ -132,6 +132,8 @@ h1{font-family:'Barlow',sans-serif;font-size:30px;font-weight:600;word-break:bre
 .qbox .qt{font-size:12.5px;font-weight:700;color:var(--text);line-height:1.35}
 .qbox .qs{font-size:11px;color:var(--muted);margin:2px 0 8px;line-height:1.5}
 .qbox input{width:100%;text-align:right}
+/* ⚠️2026-12-29（S指示）で .qhint の文言は削除した。定義だけ残してあるのは、
+   再生成が途中で止まったページが古いHTMLのまま残った場合の体裁のため。 */
 .qhint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
 @media(max-width:700px){.spec.split th{width:28%}.qsplit{flex-direction:column}}
 .cta{display:inline-block;background:var(--accent);color:#ffffff;font-weight:700;font-size:15px;padding:13px 26px;border-radius:9px;text-decoration:none;margin-top:6px;border:none;cursor:pointer;font-family:inherit}
@@ -218,3 +220,65 @@ header{background:#0f2f5c;border-color:#123354}
 .pager .cur{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 .pager .gap{border:none;background:none;color:var(--muted);padding:7px 2px}
 .lead{color:#33475c;margin-bottom:6px}
+/* ===== 見積りリスト ★2026-12-29（S承認・試作を見て決定） ===== */
+/* ヘッダーだけは濃紺なので薄い文字でよい（.hnav a が color:#dbe7f5） */
+.hnav a.qlink{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.5);border-radius:18px;padding:5px 11px}
+.hnav a.qlink b{color:#ffffff;font-size:13px}
+/* 2つのボタンは縦に並べる（スマホで横に並べると文字が潰れるため） */
+.mfoot.two .mbtn+.mbtn{margin-top:9px}
+.mbtn.sub{background:transparent;color:var(--accent);border:1.5px solid var(--accent);font-weight:600}
+.mbtn.sub:hover{background:rgba(127,176,232,.12)}
+#qltoast{position:fixed;left:50%;transform:translateX(-50%);bottom:-80px;z-index:60;
+  background:#13243a;border:1px solid var(--border);border-radius:10px;padding:12px 18px;
+  color:#e8eef6;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:bottom .25s;
+  display:flex;align-items:center;gap:14px;white-space:nowrap}
+#qltoast.show{bottom:var(--qlup,24px)}
+#qltoast a{color:var(--accent);font-weight:600}
+/* 🔴狭い画面では1行に収まらない。nowrap のままだと左右が画面の外に出る
+   （2026-12-29、375px で実測して気づいた） */
+@media(max-width:760px){#qltoast{font-size:13px;padding:10px 14px;gap:4px 12px;
+  left:12px;right:12px;transform:none;white-space:normal;word-break:keep-all;
+  flex-wrap:wrap;justify-content:center;text-align:center}}
+/* 🔴スマホでは .hnav が非表示＝ヘッダーの入口が消える。下の帯の中に1行入れる
+   （2026-12-29 の試作で375px実測。ここに気づかないとスマホのお客様に入口が無い） */
+/* 🔴この帯は白地（.stickycta は var(--panel)＝#ffffff）。濃い文字にすること。
+      2026-12-29、ここを薄い色で書いて実機で読めなかった。 */
+.qlrow{display:none;flex-basis:100%;background:rgba(28,95,176,.07);
+  border:1px solid rgba(28,95,176,.33);border-radius:7px;padding:9px 10px;
+  color:var(--accent);font-size:13.5px;font-weight:600;text-decoration:none;text-align:center}
+.qlrow b{color:var(--text);font-size:15px;padding:0 2px}
+@media(max-width:700px){.stickycta{flex-wrap:wrap}}
+/* 見積りリストのページ */
+.qltable{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}
+.qltable th{background:var(--panel);color:var(--muted);font-weight:600;font-size:12.5px;
+  text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+.qltable td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.qltable td.art{font-family:Barlow,sans-serif;font-weight:600;font-size:15px;white-space:nowrap}
+.qltable td.nm{color:var(--muted);font-size:13px;line-height:1.5}
+.qltable td.cd{white-space:nowrap}
+.qltable td.qt{width:92px}
+.qltable td.dl{width:56px;white-space:nowrap}
+/* 🔴color を濃い色にすること。白地（var(--panel)＝#ffffff）なので薄いと数字が消える */
+.qltable input[type=number]{width:72px;font-size:16px;padding:7px 8px;text-align:center;
+  background:#fff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit}
+.qldel{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;
+  text-decoration:underline;font-family:inherit;padding:4px;white-space:nowrap}
+.qldel:hover{color:#e8795f}
+.qlempty{color:var(--muted);padding:26px 0;text-align:center}
+.qlab{display:none}
+/* 🔴狭い画面では表をやめて縦積みの札にする。型番が18文字あるので横並びは必ず溢れる
+   （375pxで実測し、「削除」が画面の外に出た） */
+@media(max-width:560px){
+  .qltable,.qltable tbody,.qltable tr{display:block;width:100%}
+  .qltable tr:first-child{display:none}
+  .qltable tr{border-bottom:1px solid var(--border);padding:12px 0}
+  .qltable tr::after{content:"";display:block;clear:both}
+  .qltable td{display:inline-block;border:none;padding:1px 0}
+  .qltable td.art{display:block;font-size:15.5px;white-space:normal}
+  .qltable td.nm{display:block;font-size:12.5px;margin-bottom:7px}
+  .qltable td.cd{padding-top:7px}
+  .qltable td.qt{float:right;margin-left:12px;width:auto}
+  .qltable td.dl{float:right;padding-top:8px;width:auto}
+  .qlab{display:inline;color:var(--muted);font-size:12.5px;margin-right:7px}
+  .qltable input[type=number]{width:62px;padding:6px 6px}
+}
