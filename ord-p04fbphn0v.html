@@ -849,6 +849,8 @@ function paneOrder(){
              '　EUR ' + Number(p.total_eur).toLocaleString("en-US",{minimumFractionDigits:2}) +
              '（商品 ' + Number(p.goods_eur).toLocaleString("en-US",{minimumFractionDigits:2}) + ' ＋送料 ' + Number(p.shipping_eur).toLocaleString("en-US",{minimumFractionDigits:2}) + '）' +
              (p.discount_pct!=null ? '　割引 ' + p.discount_pct + '%' : "") +
+             // ★2026-12-30：書面に刷られた納期。読み取っても画面に出さないと、PDFを開き直すことになる。
+             (p.delivery_date ? '　<b>先方の納期 ' + md(p.delivery_date) + '</b>' : "") +
              (p.paid_on ? '　支払済 ' + md(p.paid_on) : '　<span style="color:#b23">★未払い' + (p.due_date ? '（期限 ' + md(p.due_date) + '）' : "") + '</span>') + '</div>';
       });
     })();
